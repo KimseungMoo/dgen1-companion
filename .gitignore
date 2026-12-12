@@ -1,0 +1,23 @@
+# Gradle / Android build artifacts
+.gradle/
+.kotlin/
+app/build/
+build/
+local.properties
+*.apk
+*.ap_
+*.dex
+*.class
+
+# Python / runtime state
+__pycache__/
+*.pyc
+.last_status.json
+
+# Large local Whisper model weights (download separately)
+models/*.bin
+
+# OS / editor
+.DS_Store
+.idea/
+*.iml

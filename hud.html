@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orca</title>
+<style>
+  :root {
+    --bg: #0c0c0b;
+    --surface: #141412;
+    --surface-press: #1f1f1c;
+    --line: #262623;
+    --fg: #f3f2ec;
+    --muted: #96948c;
+    --orange: #ff4d1f;
+    --green: #2ab673;
+    --blue: #4d8bf5;
+    --red: #e5484d;
+
+    --t-lg: 22px;
+    --t-md: 15px;
+    --t-sm: 13px;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: var(--t-md);
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .shell {
+    width: 100%;
+    height: 100dvh;
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+
+  @media (min-width: 681px) {
+    body {
+      background: #070706;
+    }
+    .shell {
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+    }
+  }
+
+  /* 1. Single-line masthead */
+  .masthead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .wordmark {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--fg);
+  }
+
+  .conn-state {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .conn-state.online { color: var(--green); }
+  .conn-state.offline { color: var(--red); }
+
+  .view-tabs {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .view-tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 140ms var(--ease);
+  }
+  .view-tab.active {
+    color: var(--fg);
+  }
+
+  .view-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-pane.hidden {
+    display: none;
+  }
+
+  /* dGEN1 chat timeline pane */
+  .chat-feed {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chat-entry {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .chat-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .chat-asked {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    padding-left: 10px;
+    border-left: 2px solid var(--orange);
+    margin-bottom: 8px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .chat-said {
+    font-size: var(--t-md);
+    color: var(--fg);
+    line-height: 1.45;
+    word-break: break-word;
+  }
+
+  /* Tools pane (4 clean hairline rows) */
+  .tool-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .tool-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tool-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tool-title {
+    font-size: var(--t-md);
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .tool-desc {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tool-actions {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .tool-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .tool-btn + .tool-btn { border-left: 1px solid var(--line); }
+  .tool-btn.active {
+    background: var(--orange);
+    color: #0c0c0b;
+  }
+  .tool-btn.on {
+    color: var(--green);
+  }
+  .tool-btn:active {
+    background: var(--surface-press);
+  }
+  .metric-val.low { color: var(--orange); }
+
+  .clock {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg);
+    flex-shrink: 0;
+  }
+
+  /* 2. Primary status band (no box-in-box, clean left rule) */
+  .status-band {
+    padding: 14px 18px 14px 15px;
+    border-bottom: 1px solid var(--line);
+    border-left: 3px solid var(--line);
+    flex-shrink: 0;
+    transition: border-left-color 200ms var(--ease);
+  }
+  .status-band.s-working { border-left-color: var(--blue); }
+  .status-band.s-blocked { border-left-color: var(--orange); }
+  .status-band.s-done    { border-left-color: var(--green); }
+  .status-band.s-error   { border-left-color: var(--red); }
+
+  .status-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 3px;
+  }
+
+  .status-state {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .status-band.s-working .status-state { color: var(--blue); }
+  .status-band.s-blocked .status-state { color: var(--orange); }
+  .status-band.s-done    .status-state { color: var(--green); }
+  .status-band.s-error   .status-state { color: var(--red); }
+
+  .status-time {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .status-title {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-sub {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 3. Worktrees list */
+  .worktrees {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px 18px 6px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .section-count {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wt-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wt-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 18px 0 15px;
+    border-top: 1px solid var(--line);
+    border-left: 3px solid transparent;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease);
+  }
+  .wt-row:active {
+    background: var(--surface-press);
+  }
+  .wt-row.unread {
+    border-left-color: var(--orange);
+    background: var(--surface);
+  }
+
+  .wt-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .wt-name {
+    font-size: var(--t-md);
+    font-weight: 600;
+    color: var(--fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wt-branch {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .wt-state {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .wt-row.unread .wt-state {
+    color: var(--fg);
+  }
+
+  .wt-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    border-top: 1px solid var(--line);
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+
+  /* 4. Hairline 3-column metrics strip */
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    border-top: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .metric {
+    padding: 10px 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .metric + .metric {
+    border-left: 1px solid var(--line);
+  }
+
+  .metric-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .metric-label {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .metric-val {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg);
+    line-height: 1.15;
+  }
+
+  .metric-note {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 5. Connected segmented control bar (no button wall) */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .ctrl {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: var(--t-md);
+    font-weight: 600;
+    min-height: 52px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .ctrl + .ctrl {
+    border-left: 1px solid var(--line);
+  }
+  .ctrl:active {
+    background: var(--surface-press);
+  }
+  .ctrl.primary {
+    color: var(--orange);
+  }
+  .ctrl:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+
+  /* Optional network footer shown on taller desktop/phone viewports */
+  .net-bar {
+    display: none;
+    padding: 8px 18px;
+    border-top: 1px solid var(--line);
+    font-size: var(--t-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  @media (min-height: 520px) {
+    .net-bar {
+      display: flex;
+    }
+    .masthead { padding: 18px 22px 14px; }
+    .status-band { padding: 18px 22px 18px 19px; }
+    .section-head { padding: 14px 22px 8px; }
+    .wt-row { padding: 0 22px 0 19px; }
+    .metric { padding: 14px 18px; }
+    .ctrl { min-height: 58px; }
+  }
+
+  /* Voice note modal (matches matte Swiss grid) */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .modal.open { display: flex; }
+
+  .modal-head {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .modal-head .ctrl {
+    min-height: 48px;
+    font-size: var(--t-md);
+  }
+  .modal-head .ctrl.rec {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .modal-head .ctrl.rec.recording {
+    background: var(--orange);
+    color: #0c0c0b;
+  }
+
+  .bot-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+  .bot-opt {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    min-height: 44px;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .bot-opt + .bot-opt { border-left: 1px solid var(--line); }
+  .bot-opt.selected {
+    background: var(--surface);
+    color: var(--orange);
+  }
+
+  .note-input {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 18px;
+    line-height: 1.45;
+    padding: 16px 18px;
+    user-select: text;
+  }
+  .note-input::placeholder { color: #66655f; }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-band, .ctrl, .wt-row, .bot-opt { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand-group">
+        <span class="wordmark">Orca</span>
+        <span id="connState" class="conn-state">Connecting</span>
+      </div>
+      <div class="view-tabs" role="tablist" aria-label="View">
+        <button id="tabHud" class="view-tab active" type="button" role="tab">HUD</button>
+        <button id="tabChat" class="view-tab" type="button" role="tab">dGEN1</button>
+        <button id="tabTools" class="view-tab" type="button" role="tab">Tools</button>
+      </div>
+      <div id="clock" class="clock" title="Refresh" style="cursor:pointer;">--:--</div>
+    </header>
+
+    <div id="paneHud" class="view-pane">
+      <section id="statusBand" class="status-band">
+        <div class="status-top">
+          <span id="statusState" class="status-state">Idle</span>
+          <span id="statusTime" class="status-time"></span>
+        </div>
+        <h1 id="statusTitle" class="status-title">Standing by</h1>
+        <div id="statusSub" class="status-sub">Waiting for Orca status</div>
+      </section>
+
+      <section class="worktrees" aria-label="Worktrees">
+        <div class="section-head">
+          <h2 class="section-title">Worktrees</h2>
+          <span id="wtCount" class="section-count">0</span>
+        </div>
+        <div id="wtList" class="wt-list"></div>
+      </section>
+
+      <section class="metrics" aria-label="Summary">
+        <div class="metric">
+          <span class="metric-label">Bots</span>
+          <span id="botsCount" class="metric-val">0</span>
+        </div>
+        <div class="metric">
+          <div class="metric-head">
+            <span class="metric-label">Inbox</span>
+            <span id="inboxCount" class="metric-val" style="font-size:18px;">0</span>
+          </div>
+          <span id="inboxPreview" class="metric-note">No unread messages</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Codex</span>
+          <span id="quotaVal" class="metric-val">-</span>
+          <span id="autoCount" style="display:none;">0</span>
+        </div>
+      </section>
+    </div>
+
+    <div id="paneChat" class="view-pane hidden" aria-label="dGEN1 conversation">
+      <div id="chatFeed" class="chat-feed">
+        <div class="wt-empty">Loading dGEN1 conversation...</div>
+      </div>
+    </div>
+
+    <div id="paneTools" class="view-pane hidden" aria-label="Tools">
+      <div class="tool-list">
+        <div class="tool-row">
+          <div class="tool-meta">
+            <span class="tool-title">Hands-free voice</span>
+            <span class="tool-desc">Auto-send STT and speak replies</span>
+          </div>
+          <div class="tool-actions">
+            <button id="btnHandsFree" class="tool-btn" type="button">Off</button>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-meta">
+            <span class="tool-title">Mac voice brief</span>
+            <span id="muteDesc" class="tool-desc">Mac speaker active</span>
+          </div>
+          <div class="tool-actions">
+            <button id="btnMacMute" class="tool-btn on" type="button">Sound on</button>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-meta">
+            <span class="tool-title">Focus timer (LED)</span>
+            <span id="timerDesc" class="tool-desc">Idle · 9-dot gauge</span>
+          </div>
+          <div class="tool-actions">
+            <button class="tool-btn timer-set" data-min="25" type="button">25m</button>
+            <button class="tool-btn timer-set" data-min="15" type="button">15m</button>
+            <button class="tool-btn timer-set" data-min="5" type="button">5m</button>
+            <button id="btnTimerStop" class="tool-btn" type="button">Stop</button>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-meta">
+            <span class="tool-title">Official Orca app</span>
+            <span id="quotaDetail" class="tool-desc">Switch to full mobile client</span>
+          </div>
+          <div class="tool-actions">
+            <button id="btnOpenOrcaApp" class="tool-btn" type="button">Open</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="controls" aria-label="Actions">
+      <button id="btnNote" class="ctrl" type="button">Voice note</button>
+      <button id="btnClear" class="ctrl" type="button">Clear LED</button>
+      <button id="btnFocus" class="ctrl primary" type="button">Focus Orca</button>
+    </nav>
+
+    <footer id="netBar" class="net-bar">
+      <span id="netLan">LAN: -</span>
+      <span id="netTs">Tailscale: -</span>
+    </footer>
+  </main>
+
+  <section id="noteModal" class="modal" aria-label="Voice note">
+    <div class="modal-head">
+      <button id="btnNoteCancel" class="ctrl" type="button">Cancel</button>
+      <button id="btnNoteRec" class="ctrl rec" type="button">Rec</button>
+      <button id="btnNoteSend" class="ctrl primary" type="button">Send</button>
+    </div>
+    <textarea id="noteInput" class="note-input" enterkeyhint="send" placeholder="Tap Rec to speak, or type for dGEN1..."></textarea>
+  </section>
+
+<script>
+(function() {
+  const STATE_MAP = {
+    working: { label: "Working", cls: "s-working" },
+    blocked: { label: "Needs you", cls: "s-blocked" },
+    done:    { label: "Done", cls: "s-done" },
+    error:   { label: "Error", cls: "s-error" },
+    idle:    { label: "Idle", cls: "" },
+    clear:   { label: "Idle", cls: "" }
+  };
+
+  let lastAgentUpdatedAt = null;
+  const urlToken = new URLSearchParams(window.location.search).get("token") || "";
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").textContent =
+      pad(now.getHours()) + ":" + pad(now.getMinutes());
+    document.getElementById("statusTime").textContent = formatRelTime(lastAgentUpdatedAt);
+  }
+
+  function formatRelTime(epochSec) {
+    if (!epochSec || isNaN(epochSec)) return "";
+    const diff = Math.max(0, Math.floor(Date.now() / 1000 - epochSec));
+    if (diff < 10) return "Just now";
+    if (diff < 60) return diff + "s ago";
+    if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+    if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+    return Math.floor(diff / 86400) + "d ago";
+  }
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatWorkspaceState(raw) {
+    const s = String(raw || "idle").toLowerCase();
+    if (s === "in-progress" || s === "active" || s === "working" || s === "running") return "Active";
+    if (s === "blocked" || s === "needs_input" || s === "waiting") return "Waiting";
+    if (s === "done" || s === "ready") return "Ready";
+    if (s === "error" || s === "failed") return "Error";
+    return "Idle";
+  }
+
+  function renderState(data) {
+    const online = Boolean(data.orca && data.orca.online);
+    const conn = document.getElementById("connState");
+    if (data.partial) {
+      conn.textContent = "Partial";
+      conn.className = "conn-state";
+    } else if (online) {
+      conn.textContent = "Connected";
+      conn.className = "conn-state online";
+    } else {
+      conn.textContent = "Offline";
+      conn.className = "conn-state offline";
+    }
+
+    const agent = data.agent || {};
+    const lastSession = data.lastSession || {};
+    const rawState = String(agent.state || "idle").toLowerCase();
+    const meta = STATE_MAP[rawState] || STATE_MAP.idle;
+    const band = document.getElementById("statusBand");
+    band.className = "status-band" + (meta.cls ? " " + meta.cls : "");
+    document.getElementById("statusState").textContent = meta.label;
+    const hasAgentTitle = Boolean(agent.title);
+    const hasSessionSummary = Boolean(lastSession.summary);
+    document.getElementById("statusTitle").textContent =
+      hasAgentTitle
+        ? agent.title
+        : (hasSessionSummary ? (lastSession.source || "Last session") : (rawState === "clear" || rawState === "idle" ? "All clear" : meta.label));
+    document.getElementById("statusSub").textContent =
+      agent.subtitle || lastSession.summary || (online ? "Orca runtime ready" : "Orca runtime unreachable");
+    lastAgentUpdatedAt = agent.updated_at || lastSession.updated_at || null;
+    document.getElementById("statusTime").textContent = formatRelTime(lastAgentUpdatedAt);
+
+    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.syncState === "function") {
+      const hwKey = rawState + "|" + (agent.title || "") + "|" + (agent.subtitle || "") + "|" + String(agent.updated_at || "");
+      window.Dgen1Hardware.syncState(rawState, agent.title || "", agent.subtitle || "", hwKey);
+    }
+
+    const wtData = data.worktrees || { total: 0, items: [] };
+    document.getElementById("wtCount").textContent = String(wtData.total || 0);
+    const items = Array.isArray(wtData.items) ? wtData.items.slice(0, 3) : [];
+    const wtList = document.getElementById("wtList");
+    if (items.length === 0) {
+      wtList.innerHTML = '<div class="wt-empty">No active worktrees</div>';
+    } else {
+      let html = "";
+      for (let i = 0; i < items.length; i++) {
+        const wt = items[i];
+        const branch = wt.branch ? '<span class="wt-branch">' + esc(wt.branch) + '</span>' : "";
+        html +=
+          '<div class="wt-row' + (wt.isUnread ? " unread" : "") + '" data-wt-id="' + esc(wt.id || "") + '" data-wt-path="' + esc(wt.path || "") + '">' +
+            '<div class="wt-main">' +
+              '<span class="wt-name">' + esc(wt.displayName) + '</span>' +
+              branch +
+            '</div>' +
+            '<span class="wt-state">' + esc(formatWorkspaceState(wt.workspaceStatus)) + '</span>' +
+          '</div>';
+      }
+      wtList.innerHTML = html;
+    }
+
+    const bots = data.bots || {};
+    document.getElementById("botsCount").textContent =
+      bots.error ? "!" : String(bots.count != null ? bots.count : 0);
+
+    const inbox = data.inbox || {};
+    const unread = inbox.unreadCount != null ? inbox.unreadCount : 0;
+    document.getElementById("inboxCount").textContent = inbox.error ? "!" : String(unread);
+    const topMsg = Array.isArray(inbox.items) && inbox.items.length > 0 ? inbox.items[0] : null;
+    document.getElementById("inboxPreview").textContent = topMsg
+      ? (topMsg.subject || "Message")
+      : (inbox.error ? "Unavailable" : "No unread messages");
+
+    const auto = data.automations || {};
+    document.getElementById("autoCount").textContent =
+      auto.error ? "!" : String(auto.enabled != null ? auto.enabled : 0);
+
+    const quota = data.quota || {};
+    const qEl = document.getElementById("quotaVal");
+    if (quota.codex5h != null) {
+      qEl.textContent = quota.codex5h + "%";
+      qEl.classList.toggle("low", quota.codex5h <= 30);
+      document.getElementById("quotaDetail").textContent =
+        "Codex 5h " + quota.codex5h + "% · wk " + (quota.codexWeekly != null ? quota.codexWeekly + "%" : "-");
+    } else {
+      qEl.textContent = "-";
+      qEl.classList.remove("low");
+    }
+
+    const muted = Boolean(data.voiceMuted);
+    const muteBtn = document.getElementById("btnMacMute");
+    muteBtn.textContent = muted ? "Muted" : "Sound on";
+    muteBtn.classList.toggle("active", muted);
+    muteBtn.classList.toggle("on", !muted);
+    document.getElementById("muteDesc").textContent = muted ? "Mac voice brief muted" : "Mac speaker active";
+
+    const chatData = data.dgen1Chats || { items: [] };
+    const chats = Array.isArray(chatData.items) ? chatData.items : [];
+    const feed = document.getElementById("chatFeed");
+    if (chats.length === 0) {
+      feed.innerHTML = '<div class="wt-empty">No dGEN1 messages yet</div>';
+    } else {
+      const latest = chats[0];
+      const replyKey = String(latest.id || "") + "|" + String(latest.lastActivityAt || "") + "|" + String(latest.said || "");
+      if (lastSpokenReplyKey === null) {
+        lastSpokenReplyKey = replyKey;
+      } else if (replyKey !== lastSpokenReplyKey && latest.said) {
+        lastSpokenReplyKey = replyKey;
+        if (handsFreeMode && window.Dgen1Hardware && typeof window.Dgen1Hardware.speakText === "function") {
+          window.Dgen1Hardware.speakText(latest.said);
+        }
+      }
+      let chtml = "";
+      for (let i = 0; i < chats.length; i++) {
+        const c = chats[i];
+        const label = c.home ? "Home" : (c.title || "Chat");
+        chtml +=
+          '<article class="chat-entry">' +
+            '<div class="chat-meta">' +
+              '<span>' + esc(label) + '</span>' +
+              '<span>' + esc(formatRelTime(c.lastActivityAt)) + '</span>' +
+            '</div>' +
+            (c.asked ? '<div class="chat-asked">' + esc(c.asked) + '</div>' : '') +
+            '<div class="chat-said">' + esc(c.said || "Waiting for reply...") + '</div>' +
+          '</article>';
+      }
+      feed.innerHTML = chtml;
+    }
+
+    const net = data.network || {};
+    const port = net.port || 8765;
+    document.getElementById("netLan").textContent =
+      net.lanIp ? ("LAN " + net.lanIp + ":" + port) : "LAN unavailable";
+    document.getElementById("netTs").textContent =
+      net.tailscaleIp ? ("Tailscale " + net.tailscaleIp + ":" + port) : "Tailscale offline";
+  }
+
+  async function fetchState(force) {
+    try {
+      const url = force ? "/api/state?refresh=1" : "/api/state";
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      renderState(await res.json());
+    } catch (_err) {
+      const conn = document.getElementById("connState");
+      conn.textContent = "Disconnected";
+      conn.className = "conn-state offline";
+    }
+  }
+
+  async function postAction(payload) {
+    const headers = { "Content-Type": "application/json" };
+    if (urlToken) headers["X-HUD-Token"] = urlToken;
+    const res = await fetch("/api/action", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function sendAction(action, btnEl, origLabel) {
+    btnEl.textContent = "Working...";
+    btnEl.disabled = true;
+    try {
+      const data = await postAction({ action: action });
+      btnEl.textContent = data.ok ? "Done" : "Failed";
+      if (action === "clear") await fetchState(true);
+    } catch (_err) {
+      btnEl.textContent = "Error";
+    } finally {
+      setTimeout(function() {
+        btnEl.textContent = origLabel;
+        btnEl.disabled = false;
+      }, 650);
+    }
+  }
+
+  document.getElementById("wtList").addEventListener("click", async function(ev) {
+    const row = ev.target.closest(".wt-row");
+    if (!row) return;
+    const stateEl = row.querySelector(".wt-state");
+    const orig = stateEl ? stateEl.textContent : "";
+    if (stateEl) stateEl.textContent = "Opening...";
+    try {
+      const data = await postAction({
+        action: "open_worktree",
+        id: row.getAttribute("data-wt-id") || "",
+        path: row.getAttribute("data-wt-path") || ""
+      });
+      if (stateEl) stateEl.textContent = data.ok ? "Opened" : "Failed";
+    } catch (_err) {
+      if (stateEl) stateEl.textContent = "Error";
+    } finally {
+      setTimeout(function() {
+        if (stateEl) stateEl.textContent = orig;
+      }, 900);
+    }
+  });
+
+  const tabHud = document.getElementById("tabHud");
+  const tabChat = document.getElementById("tabChat");
+  const tabTools = document.getElementById("tabTools");
+  const paneHud = document.getElementById("paneHud");
+  const paneChat = document.getElementById("paneChat");
+  const paneTools = document.getElementById("paneTools");
+
+  let handsFreeMode = false;
+  try { handsFreeMode = localStorage.getItem("dgen1_hands_free") === "1"; } catch (_e) {}
+  let lastSpokenReplyKey = null;
+
+  function renderHandsFreeBtn() {
+    const btn = document.getElementById("btnHandsFree");
+    btn.textContent = handsFreeMode ? "On" : "Off";
+    btn.classList.toggle("active", handsFreeMode);
+  }
+  renderHandsFreeBtn();
+
+  document.getElementById("btnHandsFree").addEventListener("click", function() {
+    handsFreeMode = !handsFreeMode;
+    try { localStorage.setItem("dgen1_hands_free", handsFreeMode ? "1" : "0"); } catch (_e) {}
+    renderHandsFreeBtn();
+  });
+
+  document.getElementById("btnMacMute").addEventListener("click", async function() {
+    try {
+      await postAction({ action: "toggle_mute" });
+      await fetchState(true);
+    } catch (_e) {}
+  });
+
+  document.getElementById("btnOpenOrcaApp").addEventListener("click", function() {
+    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.openOrcaApp === "function") {
+      window.Dgen1Hardware.openOrcaApp();
+    }
+  });
+
+  // Focus timer with 3x3 LED 9-dot progress gauge
+  let timerTotalSec = 0;
+  let timerEndMs = 0;
+  let timerInterval = null;
+  let lastLedDots = -1;
+
+  function stopFocusTimer(clearLed) {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    timerEndMs = 0;
+    timerTotalSec = 0;
+    lastLedDots = -1;
+    document.getElementById("timerDesc").textContent = "Idle · 9-dot gauge";
+    if (clearLed && window.Dgen1Hardware && typeof window.Dgen1Hardware.clearLed === "function") {
+      window.Dgen1Hardware.clearLed();
+    }
+  }
+
+  function tickFocusTimer() {
+    if (!timerEndMs) return;
+    const remSec = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
+    const mm = pad(Math.floor(remSec / 60));
+    const ss = pad(remSec % 60);
+    const dots = remSec === 0 ? 0 : Math.min(9, Math.max(1, Math.ceil((remSec / timerTotalSec) * 9)));
+    document.getElementById("timerDesc").textContent = mm + ":" + ss + " left · " + dots + "/9 LED";
+    if (dots !== lastLedDots && window.Dgen1Hardware && typeof window.Dgen1Hardware.setLedProgress === "function") {
+      lastLedDots = dots;
+      window.Dgen1Hardware.setLedProgress(dots, dots <= 2 ? "#FF4D1F" : "#2AB673");
+    }
+    if (remSec <= 0) {
+      stopFocusTimer(true);
+      if (window.Dgen1Hardware && typeof window.Dgen1Hardware.speakText === "function") {
+        window.Dgen1Hardware.speakText("집중 타이머가 완료되었습니다.");
+      }
+    }
+  }
+
+  document.querySelectorAll(".timer-set").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const mins = parseInt(btn.getAttribute("data-min") || "25", 10);
+      stopFocusTimer(false);
+      timerTotalSec = mins * 60;
+      timerEndMs = Date.now() + timerTotalSec * 1000;
+      tickFocusTimer();
+      timerInterval = setInterval(tickFocusTimer, 1000);
+    });
+  });
+
+  document.getElementById("btnTimerStop").addEventListener("click", function() {
+    stopFocusTimer(true);
+  });
+
+  function switchView(viewName) {
+    tabHud.classList.toggle("active", viewName === "hud");
+    tabChat.classList.toggle("active", viewName === "chat");
+    tabTools.classList.toggle("active", viewName === "tools");
+    paneHud.classList.toggle("hidden", viewName !== "hud");
+    paneChat.classList.toggle("hidden", viewName !== "chat");
+    paneTools.classList.toggle("hidden", viewName !== "tools");
+  }
+
+  tabHud.addEventListener("click", function() { switchView("hud"); });
+  tabChat.addEventListener("click", function() { switchView("chat"); fetchState(true); });
+  tabTools.addEventListener("click", function() { switchView("tools"); fetchState(true); });
+
+  document.getElementById("clock").addEventListener("click", function() {
+    fetchState(true);
+  });
+
+  const TARGET_BOT = "dGEN1";
+  const noteModal = document.getElementById("noteModal");
+  const noteInput = document.getElementById("noteInput");
+
+  let isRecording = false;
+  const recBtn = document.getElementById("btnNoteRec");
+
+  function setRecUi(recording, label) {
+    isRecording = recording;
+    recBtn.classList.toggle("recording", recording);
+    recBtn.textContent = label || (recording ? "Stop" : "Rec");
+  }
+
+  function openVoiceNote() {
+    if (noteModal.classList.contains("open")) {
+      if (isRecording && window.Dgen1Hardware && typeof window.Dgen1Hardware.stopRecordingAndTranscribe === "function") {
+        window.Dgen1Hardware.stopRecordingAndTranscribe();
+      }
+      return;
+    }
+    noteModal.classList.add("open");
+    noteInput.blur();
+    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.startRecording === "function") {
+      noteInput.placeholder = "Listening... tap Stop or red key when done";
+      window.Dgen1Hardware.startRecording();
+    } else {
+      setTimeout(function() { noteInput.focus(); }, 60);
+    }
+  }
+  window.openVoiceNote = openVoiceNote;
+
+  window.onVoiceStatus = function(statusText) {
+    if (statusText === "recording") {
+      setRecUi(true, "Stop");
+      noteInput.placeholder = "Listening... tap Stop or red key when done";
+    } else if (statusText === "transcribing") {
+      setRecUi(false, "...");
+      recBtn.disabled = true;
+      noteInput.placeholder = "Transcribing...";
+    } else {
+      recBtn.disabled = false;
+      setRecUi(false, "Rec");
+    }
+  };
+
+  window.onVoiceTranscribed = function(text, errMsg) {
+    recBtn.disabled = false;
+    setRecUi(false, "Rec");
+    if (errMsg) {
+      noteInput.placeholder = errMsg;
+      return;
+    }
+    const clean = (text || "").trim();
+    if (clean) {
+      noteInput.value = noteInput.value ? (noteInput.value.trimEnd() + " " + clean) : clean;
+      noteInput.scrollTop = noteInput.scrollHeight;
+      if (handsFreeMode) {
+        submitVoiceNote();
+      } else {
+        noteInput.placeholder = "Tap Rec to add more, or Send";
+      }
+    } else {
+      noteInput.placeholder = "No speech detected. Tap Rec to retry.";
+    }
+  };
+
+  function closeVoiceNote() {
+    if (isRecording && window.Dgen1Hardware && typeof window.Dgen1Hardware.cancelRecording === "function") {
+      window.Dgen1Hardware.cancelRecording();
+    }
+    recBtn.disabled = false;
+    setRecUi(false, "Rec");
+    noteModal.classList.remove("open");
+    noteInput.blur();
+    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.clearLed === "function") {
+      window.Dgen1Hardware.clearLed();
+    }
+  }
+
+  document.getElementById("btnNote").addEventListener("click", openVoiceNote);
+  document.getElementById("btnNoteCancel").addEventListener("click", closeVoiceNote);
+  recBtn.addEventListener("click", function() {
+    noteInput.blur();
+    if (!window.Dgen1Hardware || typeof window.Dgen1Hardware.startRecording !== "function") {
+      noteInput.placeholder = "Native mic requires dGEN1 Companion app";
+      return;
+    }
+    if (!isRecording) {
+      window.Dgen1Hardware.startRecording();
+    } else {
+      window.Dgen1Hardware.stopRecordingAndTranscribe();
+    }
+  });
+
+  async function submitVoiceNote() {
+    const text = (noteInput.value || "").trim();
+    if (!text) {
+      noteInput.focus();
+      return;
+    }
+    const btn = document.getElementById("btnNoteSend");
+    btn.textContent = "Sending...";
+    btn.disabled = true;
+    try {
+      const data = await postAction({ action: "voice_note", bot: TARGET_BOT, text: text });
+      if (data.ok) {
+        noteInput.value = "";
+        closeVoiceNote();
+        switchView("chat");
+        await fetchState(true);
+      } else {
+        btn.textContent = "Failed";
+      }
+    } catch (_err) {
+      btn.textContent = "Error";
+    } finally {
+      setTimeout(function() {
+        btn.textContent = "Send";
+        btn.disabled = false;
+      }, 650);
+    }
+  }
+
+  document.getElementById("btnNoteSend").addEventListener("click", submitVoiceNote);
+  noteInput.addEventListener("keydown", function(ev) {
+    if (ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault();
+      submitVoiceNote();
+    }
+  });
+
+  document.getElementById("btnClear").addEventListener("click", function() {
+    sendAction("clear", this, "Clear LED");
+  });
+
+  document.getElementById("btnFocus").addEventListener("click", function() {
+    sendAction("focus_orca", this, "Focus Orca");
+  });
+
+  updateClock();
+  setInterval(updateClock, 1000);
+  fetchState(false);
+  setInterval(function() { fetchState(false); }, 5000);
+})();
+</script>
+</body>
+</html>
