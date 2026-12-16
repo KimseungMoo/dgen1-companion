@@ -1,26 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Orca</title>
+<title>Orca Companion</title>
 <style>
   :root {
     --bg: #0c0c0b;
-    --surface: #141412;
-    --surface-press: #1f1f1c;
-    --line: #262623;
+    --surface: #151513;
+    --surface-2: #1c1c19;
+    --surface-press: #242420;
+    --line: #272723;
+    --line-strong: #383832;
     --fg: #f3f2ec;
-    --muted: #96948c;
-    --orange: #ff4d1f;
-    --green: #2ab673;
+    --fg-soft: #cccac1;
+    --muted: #8f8d85;
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
     --blue: #4d8bf5;
+    --blue-bg: rgba(77, 139, 245, 0.14);
+    --green: #2ab673;
+    --green-bg: rgba(42, 182, 115, 0.14);
     --red: #e5484d;
-
-    --t-lg: 22px;
-    --t-md: 15px;
-    --t-sm: 13px;
-
+    --red-bg: rgba(229, 72, 77, 0.14);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -37,1187 +39,1477 @@
     background: var(--bg);
     color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-    font-size: var(--t-md);
-    line-height: 1.35;
+    font-size: 15px;
+    line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     user-select: none;
+    overflow: hidden;
   }
 
   .shell {
+    position: relative;
     width: 100%;
     height: 100dvh;
-    max-width: 680px;
+    max-width: 720px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     background: var(--bg);
+    overflow: hidden;
   }
 
-  @media (min-width: 681px) {
-    body {
-      background: #070706;
-    }
+  @media (min-width: 721px) {
+    body { background: #060605; }
     .shell {
       border-left: 1px solid var(--line);
       border-right: 1px solid var(--line);
     }
   }
 
-  /* 1. Single-line masthead */
-  .masthead {
+  /* Header */
+  .topbar {
+    height: 54px;
+    padding: 0 14px;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    padding: 14px 18px 12px;
+    gap: 10px;
     border-bottom: 1px solid var(--line);
     flex-shrink: 0;
   }
 
-  .brand-group {
+  .tabs {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
-    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
   }
 
-  .wordmark {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: var(--fg);
-  }
-
-  .conn-state {
-    font-size: var(--t-sm);
-    font-weight: 500;
-    color: var(--muted);
-  }
-  .conn-state.online { color: var(--green); }
-  .conn-state.offline { color: var(--red); }
-
-  .view-tabs {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-  }
-  .view-tab {
+  .tab-btn {
     appearance: none;
     border: 0;
     background: transparent;
-    padding: 0;
+    color: var(--muted);
     font-family: inherit;
     font-size: 16px;
+    font-weight: 700;
+    padding: 7px 18px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background 140ms var(--ease), color 140ms var(--ease);
+  }
+
+  .tab-btn.active {
+    background: var(--surface-2);
+    color: var(--fg);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  .tab-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-press);
+    color: var(--fg-soft);
+  }
+  .tab-badge.amber { background: var(--amber); color: #111; }
+  .tab-badge.blue { background: var(--blue); color: #fff; }
+  .tab-badge.green { background: var(--green); color: #0a140f; }
+  .tab-badge.hidden { display: none; }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
+  }
+
+  .conn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .conn-dot.online { background: var(--green); }
+  .conn-dot.offline { background: var(--red); }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg-soft);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
     cursor: pointer;
-    transition: color 140ms var(--ease);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
-  .view-tab.active {
-    color: var(--fg);
-  }
+  .icon-btn:active { background: var(--surface-press); }
 
-  .view-pane {
-    flex: 1;
-    min-height: 0;
+  /* Summary strip */
+  .summary-strip {
+    padding: 8px 14px;
     display: flex;
-    flex-direction: column;
-  }
-  .view-pane.hidden {
-    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    background: #10100e;
+    flex-shrink: 0;
   }
 
-  /* dGEN1 chat timeline pane */
-  .chat-feed {
+  .summary-pills {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-chip .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .stat-chip.amber { color: var(--amber); }
+  .stat-chip.amber .dot { background: var(--amber); }
+  .stat-chip.blue { color: var(--blue); }
+  .stat-chip.blue .dot { background: var(--blue); }
+  .stat-chip.green { color: var(--green); }
+  .stat-chip.green .dot { background: var(--green); }
+
+  .ack-btn {
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--fg-soft);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .ack-btn.resume {
+    border-color: rgba(77, 139, 245, 0.55);
+    background: var(--blue-bg);
+    color: #bfdbfe;
+  }
+  .ack-btn:active { background: var(--surface-press); }
+  .ack-btn.hidden { display: none; }
+
+  /* Feed */
+  .feed {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    padding: 10px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     -webkit-overflow-scrolling: touch;
   }
-  .chat-entry {
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--line);
-  }
-  .chat-meta {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 6px;
-    font-size: var(--t-sm);
+
+  .empty-state {
+    margin: auto;
+    text-align: center;
     color: var(--muted);
-  }
-  .chat-asked {
-    font-size: var(--t-sm);
-    color: var(--muted);
-    padding-left: 10px;
-    border-left: 2px solid var(--orange);
-    margin-bottom: 8px;
-    line-height: 1.4;
-    word-break: break-word;
-  }
-  .chat-said {
-    font-size: var(--t-md);
-    color: var(--fg);
-    line-height: 1.45;
-    word-break: break-word;
+    padding: 40px 20px;
+    font-size: 15px;
   }
 
-  /* Tools pane (4 clean hairline rows) */
-  .tool-list {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .tool-row {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 18px;
-    border-bottom: 1px solid var(--line);
-  }
-  .tool-meta {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .tool-title {
-    font-size: var(--t-md);
-    font-weight: 600;
-    color: var(--fg);
-  }
-  .tool-desc {
-    font-size: var(--t-sm);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .tool-actions {
-    display: flex;
-    align-items: center;
-    gap: 0;
+  .card {
+    position: relative;
+    flex-shrink: 0;
+    background: var(--surface);
     border: 1px solid var(--line);
-    flex-shrink: 0;
-  }
-  .tool-btn {
-    appearance: none;
-    border: 0;
-    background: transparent;
-    color: var(--fg);
-    font-family: inherit;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    padding: 8px 12px;
-    cursor: pointer;
-    font-variant-numeric: tabular-nums;
-    transition: background-color 140ms var(--ease), color 140ms var(--ease);
-  }
-  .tool-btn + .tool-btn { border-left: 1px solid var(--line); }
-  .tool-btn.active {
-    background: var(--orange);
-    color: #0c0c0b;
-  }
-  .tool-btn.on {
-    color: var(--green);
-  }
-  .tool-btn:active {
-    background: var(--surface-press);
-  }
-  .metric-val.low { color: var(--orange); }
-
-  .clock {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    color: var(--fg);
-    flex-shrink: 0;
-  }
-
-  /* 2. Primary status band (no box-in-box, clean left rule) */
-  .status-band {
-    padding: 14px 18px 14px 15px;
-    border-bottom: 1px solid var(--line);
-    border-left: 3px solid var(--line);
-    flex-shrink: 0;
-    transition: border-left-color 200ms var(--ease);
-  }
-  .status-band.s-working { border-left-color: var(--blue); }
-  .status-band.s-blocked { border-left-color: var(--orange); }
-  .status-band.s-done    { border-left-color: var(--green); }
-  .status-band.s-error   { border-left-color: var(--red); }
-
-  .status-top {
+    border-radius: 14px;
+    padding: 12px 14px 12px 17px;
     display: flex;
-    align-items: baseline;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 120ms var(--ease), border-color 120ms var(--ease);
+    overflow: hidden;
+  }
+  .card:active { background: var(--surface-press); }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--line-strong);
+  }
+  .card.state-needs_input {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface) 70%);
+  }
+  .card.state-needs_input::before { background: var(--amber); }
+  .card.state-working::before { background: var(--blue); }
+  .card.state-error::before { background: var(--red); }
+  .card.state-done.unread::before { background: var(--green); }
+
+  .card-top {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 3px;
+    gap: 8px;
   }
 
-  .status-state {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--muted);
+  .card-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
-  .status-band.s-working .status-state { color: var(--blue); }
-  .status-band.s-blocked .status-state { color: var(--orange); }
-  .status-band.s-done    .status-state { color: var(--green); }
-  .status-band.s-error   .status-state { color: var(--red); }
 
-  .status-time {
-    font-size: var(--t-sm);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
     flex-shrink: 0;
   }
+  .badge.needs_input { background: var(--amber-bg); color: var(--amber); }
+  .badge.working { background: var(--blue-bg); color: var(--blue); }
+  .badge.done { background: var(--green-bg); color: var(--green); }
+  .badge.error { background: var(--red-bg); color: var(--red); }
+  .badge.bot-pill { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line-strong); }
 
-  .status-title {
-    font-size: var(--t-lg);
-    font-weight: 600;
-    letter-spacing: -0.025em;
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  .card-source {
+    font-size: 16px;
+    font-weight: 700;
     color: var(--fg);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .status-sub {
-    font-size: var(--t-sm);
+  .card-branch {
+    font-size: 12px;
     color: var(--muted);
-    margin-top: 3px;
-    line-height: 1.4;
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: 5px;
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+  }
+
+  .card-time {
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--fg-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-preview {
+    font-size: 14px;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.45;
+  }
+  .card.state-needs_input .card-preview,
+  .card.unread .card-preview {
+    color: var(--fg);
+  }
+
+  /* Detail Sheet */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 180ms var(--ease), opacity 160ms var(--ease);
+  }
+  .sheet.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet-head {
+    height: 52px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .sheet-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .back-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .back-btn:active { background: var(--surface-press); }
+
+  .sheet-title-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sheet-source {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sheet-sub {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sheet-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+  }
+
+  .prompt-box {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .prompt-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .prompt-text {
+    color: var(--fg-soft);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  /* 3. Worktrees list */
-  .worktrees {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 10px 18px 6px;
+  .tools-row {
     flex-shrink: 0;
-  }
-
-  .section-title {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--muted);
-  }
-
-  .section-count {
-    font-size: var(--t-sm);
-    font-weight: 500;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .wt-list {
-    flex: 1;
-    min-height: 0;
     display: flex;
-    flex-direction: column;
-  }
-
-  .wt-row {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 18px 0 15px;
-    border-top: 1px solid var(--line);
-    border-left: 3px solid transparent;
-    overflow: hidden;
-    cursor: pointer;
-    transition: background-color 140ms var(--ease);
-  }
-  .wt-row:active {
-    background: var(--surface-press);
-  }
-  .wt-row.unread {
-    border-left-color: var(--orange);
-    background: var(--surface);
-  }
-
-  .wt-main {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .wt-name {
-    font-size: var(--t-md);
-    font-weight: 600;
-    color: var(--fg);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .wt-branch {
-    font-size: var(--t-sm);
-    color: var(--muted);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .wt-state {
-    font-size: var(--t-sm);
-    font-weight: 500;
-    color: var(--muted);
-    flex-shrink: 0;
-  }
-  .wt-row.unread .wt-state {
-    color: var(--fg);
-  }
-
-  .wt-empty {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    padding: 0 18px;
-    border-top: 1px solid var(--line);
-    font-size: var(--t-sm);
-    color: var(--muted);
-  }
-
-  /* 4. Hairline 3-column metrics strip */
-  .metrics {
-    display: grid;
-    grid-template-columns: 1fr 2fr 1fr;
-    border-top: 1px solid var(--line);
-    flex-shrink: 0;
-  }
-
-  .metric {
-    padding: 10px 14px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 2px;
-  }
-  .metric + .metric {
-    border-left: 1px solid var(--line);
-  }
-
-  .metric-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 6px;
   }
+  .tool-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--fg-soft);
+    border: 1px solid var(--line);
+  }
+  .tool-pill.running {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: rgba(77, 139, 245, 0.4);
+  }
 
-  .metric-label {
-    font-size: var(--t-sm);
+  .message-body {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--fg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    word-break: break-word;
+  }
+  .msg-h {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--fg);
+    margin-top: 4px;
+  }
+  .msg-li {
+    padding-left: 12px;
+    position: relative;
+    color: var(--fg-soft);
+  }
+  .msg-li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+  }
+  .msg-p {
+    color: var(--fg);
+  }
+
+  /* Quick Reply Dock */
+  .reply-dock {
+    border-top: 1px solid var(--line);
+    background: #10100e;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dock-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--fg-soft);
+  }
+
+  .dock-hint {
+    font-size: 12px;
     font-weight: 500;
     color: var(--muted);
   }
 
-  .metric-val {
-    font-size: var(--t-lg);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+  .chips-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .chips-grid.hidden { display: none; }
+
+  .chip-btn {
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
     color: var(--fg);
-    line-height: 1.15;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 46px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.28;
+    transition: background 120ms var(--ease), border-color 120ms var(--ease), transform 90ms var(--ease);
+  }
+  .chip-btn:active {
+    background: var(--surface-press);
+    transform: scale(0.98);
+  }
+  .chip-btn.primary {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fde68a;
+  }
+  .chip-btn.pending-choice {
+    border-color: var(--blue);
+    background: var(--blue-bg);
   }
 
-  .metric-note {
-    font-size: var(--t-sm);
-    color: var(--muted);
+  /* 1.5s Undo-able Send Banner (Decision 2A) */
+  .pending-banner {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid rgba(77, 139, 245, 0.5);
+    background: rgba(77, 139, 245, 0.14);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pending-banner.hidden { display: none; }
+
+  .pending-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  /* 5. Connected segmented control bar (no button wall) */
-  .controls {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-    flex-shrink: 0;
-  }
-
-  .ctrl {
-    appearance: none;
-    border: 0;
-    background: transparent;
-    color: var(--fg);
-    font-family: inherit;
-    font-size: var(--t-md);
-    font-weight: 600;
-    min-height: 52px;
-    cursor: pointer;
+  .pending-actions {
     display: flex;
     align-items: center;
-    justify-content: center;
-    transition: background-color 160ms var(--ease), color 160ms var(--ease);
-  }
-  .ctrl + .ctrl {
-    border-left: 1px solid var(--line);
-  }
-  .ctrl:active {
-    background: var(--surface-press);
-  }
-  .ctrl.primary {
-    color: var(--orange);
-  }
-  .ctrl:disabled {
-    color: var(--muted);
-    cursor: default;
-  }
-
-  /* Optional network footer shown on taller desktop/phone viewports */
-  .net-bar {
-    display: none;
-    padding: 8px 18px;
-    border-top: 1px solid var(--line);
-    font-size: var(--t-sm);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 6px;
     flex-shrink: 0;
   }
-  @media (min-height: 520px) {
-    .net-bar {
-      display: flex;
-    }
-    .masthead { padding: 18px 22px 14px; }
-    .status-band { padding: 18px 22px 18px 19px; }
-    .section-head { padding: 14px 22px 8px; }
-    .wt-row { padding: 0 22px 0 19px; }
-    .metric { padding: 14px 18px; }
-    .ctrl { min-height: 58px; }
+
+  .cancel-send-btn {
+    appearance: none;
+    border: 1px solid var(--red);
+    background: var(--red-bg);
+    color: #fecaca;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
   }
 
-  /* Voice note modal (matches matte Swiss grid) */
-  .modal {
-    position: fixed;
-    inset: 0;
-    background: var(--bg);
-    z-index: 20;
-    display: none;
-    flex-direction: column;
-    max-width: 680px;
-    margin: 0 auto;
+  .pending-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--blue);
+    transform-origin: left center;
+    transform: scaleX(0);
   }
-  .modal.open { display: flex; }
+  .pending-bar.running {
+    animation: fillbar 1500ms linear forwards;
+  }
+  @keyframes fillbar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
 
-  .modal-head {
-    display: grid;
-    grid-template-columns: 1fr 1.2fr 1fr;
-    border-bottom: 1px solid var(--line);
+  /* Collapsible custom input */
+  .custom-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .custom-box.hidden { display: none; }
+
+  .custom-input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
     background: var(--surface);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 0 12px;
+    outline: none;
+  }
+  .custom-input:focus { border-color: var(--blue); }
+
+  .kbd-hide-btn {
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--fg-soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    cursor: pointer;
     flex-shrink: 0;
   }
-  .modal-head .ctrl {
-    min-height: 48px;
-    font-size: var(--t-md);
-  }
-  .modal-head .ctrl.rec {
-    color: var(--fg);
-    font-weight: 600;
-  }
-  .modal-head .ctrl.rec.recording {
-    background: var(--orange);
-    color: #0c0c0b;
-  }
+  .kbd-hide-btn:active { background: var(--surface-press); }
 
-  .bot-seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-bottom: 1px solid var(--line);
-  }
-  .bot-opt {
+  .send-btn {
     appearance: none;
     border: 0;
-    background: transparent;
-    color: var(--muted);
+    background: var(--blue);
+    color: #fff;
     font-family: inherit;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
     cursor: pointer;
-    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    flex-shrink: 0;
   }
-  .bot-opt + .bot-opt { border-left: 1px solid var(--line); }
-  .bot-opt.selected {
-    background: var(--surface);
-    color: var(--orange);
-  }
+  .send-btn:disabled { opacity: 0.45; }
 
-  .note-input {
-    flex: 1;
-    width: 100%;
-    border: 0;
-    outline: none;
-    resize: none;
-    background: var(--bg);
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 20px);
+    background: #1f2937;
     color: var(--fg);
-    font-family: inherit;
-    font-size: 18px;
-    line-height: 1.45;
-    padding: 16px 18px;
-    user-select: text;
+    border: 1px solid var(--line-strong);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+    transition: opacity 150ms var(--ease), transform 150ms var(--ease);
   }
-  .note-input::placeholder { color: #66655f; }
-
-  .modal-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .status-band, .ctrl, .wt-row, .bot-opt { transition: none; }
-  }
+  .toast.error { background: #451a1d; border-color: var(--red); }
 </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="masthead">
-      <div class="brand-group">
-        <span class="wordmark">Orca</span>
-        <span id="connState" class="conn-state">Connecting</span>
-      </div>
-      <div class="view-tabs" role="tablist" aria-label="View">
-        <button id="tabHud" class="view-tab active" type="button" role="tab">HUD</button>
-        <button id="tabChat" class="view-tab" type="button" role="tab">dGEN1</button>
-        <button id="tabTools" class="view-tab" type="button" role="tab">Tools</button>
-      </div>
-      <div id="clock" class="clock" title="Refresh" style="cursor:pointer;">--:--</div>
-    </header>
-
-    <div id="paneHud" class="view-pane">
-      <section id="statusBand" class="status-band">
-        <div class="status-top">
-          <span id="statusState" class="status-state">Idle</span>
-          <span id="statusTime" class="status-time"></span>
-        </div>
-        <h1 id="statusTitle" class="status-title">Standing by</h1>
-        <div id="statusSub" class="status-sub">Waiting for Orca status</div>
-      </section>
-
-      <section class="worktrees" aria-label="Worktrees">
-        <div class="section-head">
-          <h2 class="section-title">Worktrees</h2>
-          <span id="wtCount" class="section-count">0</span>
-        </div>
-        <div id="wtList" class="wt-list"></div>
-      </section>
-
-      <section class="metrics" aria-label="Summary">
-        <div class="metric">
-          <span class="metric-label">Bots</span>
-          <span id="botsCount" class="metric-val">0</span>
-        </div>
-        <div class="metric">
-          <div class="metric-head">
-            <span class="metric-label">Inbox</span>
-            <span id="inboxCount" class="metric-val" style="font-size:18px;">0</span>
-          </div>
-          <span id="inboxPreview" class="metric-note">No unread messages</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">Codex</span>
-          <span id="quotaVal" class="metric-val">-</span>
-          <span id="autoCount" style="display:none;">0</span>
-        </div>
-      </section>
+<div class="shell">
+  <header class="topbar">
+    <div class="tabs" role="tablist" aria-label="뷰 전환">
+      <button id="tabSessions" class="tab-btn active" type="button" role="tab" aria-selected="true">
+        세션 <span id="badgeSessions" class="tab-badge hidden">0</span>
+      </button>
+      <button id="tabBots" class="tab-btn" type="button" role="tab" aria-selected="false">
+        봇 <span id="badgeBots" class="tab-badge hidden">0</span>
+      </button>
     </div>
+    <div class="topbar-right">
+      <span class="conn-pill"><span id="connDot" class="conn-dot"></span><span id="connLabel">연결 중</span></span>
+      <button id="refreshBtn" class="icon-btn" type="button" aria-label="새로고침">↻</button>
+    </div>
+  </header>
 
-    <div id="paneChat" class="view-pane hidden" aria-label="dGEN1 conversation">
-      <div id="chatFeed" class="chat-feed">
-        <div class="wt-empty">Loading dGEN1 conversation...</div>
+  <div class="summary-strip">
+    <div id="summaryPills" class="summary-pills"></div>
+    <button id="ackBtn" class="ack-btn hidden" type="button">알림 소등</button>
+  </div>
+
+  <main id="feed" class="feed" aria-live="polite"></main>
+
+  <section id="detailSheet" class="sheet" aria-label="상세 및 추천 답변">
+    <div class="sheet-head">
+      <div class="sheet-head-left">
+        <button id="backBtn" class="back-btn" type="button" aria-label="뒤로">←</button>
+        <div class="sheet-title-wrap">
+          <div id="sheetSource" class="sheet-source"></div>
+          <div id="sheetSub" class="sheet-sub"></div>
+        </div>
+      </div>
+      <div class="sheet-head-right">
+        <span id="sheetBadge" class="badge done">완료</span>
+        <button id="openMacBtn" class="icon-btn" type="button">맥 열기</button>
       </div>
     </div>
 
-    <div id="paneTools" class="view-pane hidden" aria-label="Tools">
-      <div class="tool-list">
-        <div class="tool-row">
-          <div class="tool-meta">
-            <span class="tool-title">Hands-free voice</span>
-            <span class="tool-desc">Auto-send STT and speak replies</span>
-          </div>
-          <div class="tool-actions">
-            <button id="btnHandsFree" class="tool-btn" type="button">Off</button>
-          </div>
-        </div>
-
-        <div class="tool-row">
-          <div class="tool-meta">
-            <span class="tool-title">Mac voice brief</span>
-            <span id="muteDesc" class="tool-desc">Mac speaker active</span>
-          </div>
-          <div class="tool-actions">
-            <button id="btnMacMute" class="tool-btn on" type="button">Sound on</button>
-          </div>
-        </div>
-
-        <div class="tool-row">
-          <div class="tool-meta">
-            <span class="tool-title">Focus timer (LED)</span>
-            <span id="timerDesc" class="tool-desc">Idle · 9-dot gauge</span>
-          </div>
-          <div class="tool-actions">
-            <button class="tool-btn timer-set" data-min="25" type="button">25m</button>
-            <button class="tool-btn timer-set" data-min="15" type="button">15m</button>
-            <button class="tool-btn timer-set" data-min="5" type="button">5m</button>
-            <button id="btnTimerStop" class="tool-btn" type="button">Stop</button>
-          </div>
-        </div>
-
-        <div class="tool-row">
-          <div class="tool-meta">
-            <span class="tool-title">Official Orca app</span>
-            <span id="quotaDetail" class="tool-desc">Switch to full mobile client</span>
-          </div>
-          <div class="tool-actions">
-            <button id="btnOpenOrcaApp" class="tool-btn" type="button">Open</button>
-          </div>
-        </div>
+    <div id="sheetBody" class="sheet-body">
+      <div id="promptBox" class="prompt-box">
+        <div class="prompt-label">이전 요청</div>
+        <div id="promptText" class="prompt-text"></div>
       </div>
+      <div id="toolsRow" class="tools-row"></div>
+      <div id="messageBody" class="message-body"></div>
     </div>
 
-    <nav class="controls" aria-label="Actions">
-      <button id="btnNote" class="ctrl" type="button">Voice note</button>
-      <button id="btnClear" class="ctrl" type="button">Clear LED</button>
-      <button id="btnFocus" class="ctrl primary" type="button">Focus Orca</button>
-    </nav>
+    <div class="reply-dock">
+      <div class="dock-head">
+        <div class="dock-label">
+          <span>추천 답변</span>
+          <span id="suggestHint" class="dock-hint"></span>
+        </div>
+        <button id="toggleCustomBtn" class="ack-btn" type="button">직접 입력</button>
+      </div>
 
-    <footer id="netBar" class="net-bar">
-      <span id="netLan">LAN: -</span>
-      <span id="netTs">Tailscale: -</span>
-    </footer>
-  </main>
+      <div id="pendingBanner" class="pending-banner hidden">
+        <div id="pendingText" class="pending-text"></div>
+        <div class="pending-actions">
+          <button id="cancelSendBtn" class="cancel-send-btn" type="button">취소</button>
+        </div>
+        <div id="pendingBar" class="pending-bar"></div>
+      </div>
 
-  <section id="noteModal" class="modal" aria-label="Voice note">
-    <div class="modal-head">
-      <button id="btnNoteCancel" class="ctrl" type="button">Cancel</button>
-      <button id="btnNoteRec" class="ctrl rec" type="button">Rec</button>
-      <button id="btnNoteSend" class="ctrl primary" type="button">Send</button>
+      <div id="chipsGrid" class="chips-grid"></div>
+
+      <form id="customForm" class="custom-box hidden">
+        <button id="hideKbdBtn" class="kbd-hide-btn" type="button" aria-label="키보드 내리기">⌨↓</button>
+        <input id="customInput" class="custom-input" type="text" placeholder="짧게 입력 후 전송" autocomplete="off">
+        <button id="customSendBtn" class="send-btn" type="submit">전송</button>
+      </form>
     </div>
-    <textarea id="noteInput" class="note-input" enterkeyhint="send" placeholder="Tap Rec to speak, or type for dGEN1..."></textarea>
   </section>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
 
 <script>
 (function() {
-  const STATE_MAP = {
-    working: { label: "Working", cls: "s-working" },
-    blocked: { label: "Needs you", cls: "s-blocked" },
-    done:    { label: "Done", cls: "s-done" },
-    error:   { label: "Error", cls: "s-error" },
-    idle:    { label: "Idle", cls: "" },
-    clear:   { label: "Idle", cls: "" }
-  };
+  "use strict";
 
-  let lastAgentUpdatedAt = null;
-  const urlToken = new URLSearchParams(window.location.search).get("token") || "";
+  const POLL_MS = 3000;
+  const UNDO_DELAY_MS = 1500;
 
-  function pad(n) { return String(n).padStart(2, "0"); }
+  let activeTab = "sessions"; // "sessions" | "bots"
+  let overview = null;
+  let openItem = null; // currently opened detail payload
+  let suggestPollTimer = null;
+  let pendingSend = null; // { timer, text, sessionId, kind }
+  let toastTimer = null;
+  let lastSyncedHwKey = "";
 
-  function updateClock() {
-    const now = new Date();
-    document.getElementById("clock").textContent =
-      pad(now.getHours()) + ":" + pad(now.getMinutes());
-    document.getElementById("statusTime").textContent = formatRelTime(lastAgentUpdatedAt);
-  }
+  const tabSessions = document.getElementById("tabSessions");
+  const tabBots = document.getElementById("tabBots");
+  const badgeSessions = document.getElementById("badgeSessions");
+  const badgeBots = document.getElementById("badgeBots");
+  const connDot = document.getElementById("connDot");
+  const connLabel = document.getElementById("connLabel");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const summaryPills = document.getElementById("summaryPills");
+  const ackBtn = document.getElementById("ackBtn");
+  const feed = document.getElementById("feed");
 
-  function formatRelTime(epochSec) {
-    if (!epochSec || isNaN(epochSec)) return "";
-    const diff = Math.max(0, Math.floor(Date.now() / 1000 - epochSec));
-    if (diff < 10) return "Just now";
-    if (diff < 60) return diff + "s ago";
-    if (diff < 3600) return Math.floor(diff / 60) + "m ago";
-    if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
-    return Math.floor(diff / 86400) + "d ago";
-  }
+  const detailSheet = document.getElementById("detailSheet");
+  const backBtn = document.getElementById("backBtn");
+  const sheetSource = document.getElementById("sheetSource");
+  const sheetSub = document.getElementById("sheetSub");
+  const sheetBadge = document.getElementById("sheetBadge");
+  const openMacBtn = document.getElementById("openMacBtn");
+  const promptBox = document.getElementById("promptBox");
+  const promptText = document.getElementById("promptText");
+  const toolsRow = document.getElementById("toolsRow");
+  const messageBody = document.getElementById("messageBody");
+  const suggestHint = document.getElementById("suggestHint");
+  const chipsGrid = document.getElementById("chipsGrid");
+  const pendingBanner = document.getElementById("pendingBanner");
+  const pendingText = document.getElementById("pendingText");
+  const pendingBar = document.getElementById("pendingBar");
+  const cancelSendBtn = document.getElementById("cancelSendBtn");
+  const toggleCustomBtn = document.getElementById("toggleCustomBtn");
+  const hideKbdBtn = document.getElementById("hideKbdBtn");
+  const customForm = document.getElementById("customForm");
+  const customInput = document.getElementById("customInput");
+  const customSendBtn = document.getElementById("customSendBtn");
+  const toastEl = document.getElementById("toast");
 
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function formatWorkspaceState(raw) {
-    const s = String(raw || "idle").toLowerCase();
-    if (s === "in-progress" || s === "active" || s === "working" || s === "running") return "Active";
-    if (s === "blocked" || s === "needs_input" || s === "waiting") return "Waiting";
-    if (s === "done" || s === "ready") return "Ready";
-    if (s === "error" || s === "failed") return "Error";
-    return "Idle";
-  }
-
-  function renderState(data) {
-    const online = Boolean(data.orca && data.orca.online);
-    const conn = document.getElementById("connState");
-    if (data.partial) {
-      conn.textContent = "Partial";
-      conn.className = "conn-state";
-    } else if (online) {
-      conn.textContent = "Connected";
-      conn.className = "conn-state online";
-    } else {
-      conn.textContent = "Offline";
-      conn.className = "conn-state offline";
+  function dismissKeyboard() {
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
     }
-
-    const agent = data.agent || {};
-    const lastSession = data.lastSession || {};
-    const rawState = String(agent.state || "idle").toLowerCase();
-    const meta = STATE_MAP[rawState] || STATE_MAP.idle;
-    const band = document.getElementById("statusBand");
-    band.className = "status-band" + (meta.cls ? " " + meta.cls : "");
-    document.getElementById("statusState").textContent = meta.label;
-    const hasAgentTitle = Boolean(agent.title);
-    const hasSessionSummary = Boolean(lastSession.summary);
-    document.getElementById("statusTitle").textContent =
-      hasAgentTitle
-        ? agent.title
-        : (hasSessionSummary ? (lastSession.source || "Last session") : (rawState === "clear" || rawState === "idle" ? "All clear" : meta.label));
-    document.getElementById("statusSub").textContent =
-      agent.subtitle || lastSession.summary || (online ? "Orca runtime ready" : "Orca runtime unreachable");
-    lastAgentUpdatedAt = agent.updated_at || lastSession.updated_at || null;
-    document.getElementById("statusTime").textContent = formatRelTime(lastAgentUpdatedAt);
-
-    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.syncState === "function") {
-      const hwKey = rawState + "|" + (agent.title || "") + "|" + (agent.subtitle || "") + "|" + String(agent.updated_at || "");
-      window.Dgen1Hardware.syncState(rawState, agent.title || "", agent.subtitle || "", hwKey);
+    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.hideKeyboard === "function") {
+      try { window.Dgen1Hardware.hideKeyboard(); } catch (_e) {}
     }
+  }
 
-    const wtData = data.worktrees || { total: 0, items: [] };
-    document.getElementById("wtCount").textContent = String(wtData.total || 0);
-    const items = Array.isArray(wtData.items) ? wtData.items.slice(0, 3) : [];
-    const wtList = document.getElementById("wtList");
-    if (items.length === 0) {
-      wtList.innerHTML = '<div class="wt-empty">No active worktrees</div>';
+  function setCustomInputMode(open) {
+    customForm.classList.toggle("hidden", !open);
+    chipsGrid.classList.toggle("hidden", open);
+    toggleCustomBtn.textContent = open ? "추천 보기" : "직접 입력";
+    if (open) {
+      setTimeout(function() {
+        customInput.focus();
+        customInput.scrollIntoView({ block: "nearest" });
+      }, 40);
     } else {
-      let html = "";
-      for (let i = 0; i < items.length; i++) {
-        const wt = items[i];
-        const branch = wt.branch ? '<span class="wt-branch">' + esc(wt.branch) + '</span>' : "";
-        html +=
-          '<div class="wt-row' + (wt.isUnread ? " unread" : "") + '" data-wt-id="' + esc(wt.id || "") + '" data-wt-path="' + esc(wt.path || "") + '">' +
-            '<div class="wt-main">' +
-              '<span class="wt-name">' + esc(wt.displayName) + '</span>' +
-              branch +
-            '</div>' +
-            '<span class="wt-state">' + esc(formatWorkspaceState(wt.workspaceStatus)) + '</span>' +
-          '</div>';
+      dismissKeyboard();
+    }
+  }
+
+  function showToast(msg, isError) {
+    toastEl.textContent = msg;
+    toastEl.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.className = "toast";
+    }, 2200);
+  }
+
+  function stateLabel(st) {
+    if (st === "needs_input") return "대기";
+    if (st === "working") return "진행";
+    if (st === "error") return "오류";
+    return "완료";
+  }
+
+  function formatRelTime(tsSec) {
+    if (!tsSec) return "";
+    const diff = Math.max(0, Math.floor(Date.now() / 1000 - tsSec));
+    if (diff < 60) return "방금";
+    if (diff < 3600) return Math.floor(diff / 60) + "분 전";
+    if (diff < 86400) return Math.floor(diff / 3600) + "시간 전";
+    return Math.floor(diff / 86400) + "일 전";
+  }
+
+  function makeBadge(st, text) {
+    const span = document.createElement("span");
+    span.className = "badge " + st;
+    if (st === "working" || st === "needs_input") {
+      const dot = document.createElement("span");
+      dot.className = "pulse-dot";
+      span.appendChild(dot);
+    }
+    span.appendChild(document.createTextNode(text || stateLabel(st)));
+    return span;
+  }
+
+  function syncHardware(hw) {
+    if (!hw || !hw.syncKey || hw.syncKey === lastSyncedHwKey) return;
+    lastSyncedHwKey = hw.syncKey;
+    const bridge = window.Dgen1Hardware;
+    if (!bridge) return;
+    try {
+      if (typeof bridge.syncV2 === "function") {
+        bridge.syncV2(
+          String(hw.state || "idle"),
+          String(hw.ledMode || "off"),
+          Number(hw.ledCount || 0),
+          String(hw.color || "#000000"),
+          String(hw.title || ""),
+          String(hw.subtitle || ""),
+          String(hw.syncKey || "")
+        );
+      } else if (typeof bridge.syncState === "function") {
+        bridge.syncState(
+          String(hw.state === "unread_done" ? "done" : (hw.state || "idle")),
+          String(hw.title || ""),
+          String(hw.subtitle || ""),
+          String(hw.syncKey || "")
+        );
       }
-      wtList.innerHTML = html;
+    } catch (_err) {
+      // Ignore bridge errors in browser preview
+    }
+  }
+
+  function renderHeader(data) {
+    const online = Boolean(data && data.orca && data.orca.online);
+    connDot.className = "conn-dot " + (online ? "online" : "offline");
+    connLabel.textContent = online ? "Orca" : "오프라인";
+
+    const counts = (data && data.counts) || {};
+    const sessUrgent = Number(counts.sessionsNeedsInput || 0);
+    const sessWork = Number(counts.sessionsWorking || 0);
+    const sessUnread = Number(counts.sessionsUnread || 0);
+    const botAtt = Number(counts.botsAttention || 0);
+
+    if (sessUrgent > 0) {
+      badgeSessions.textContent = String(sessUrgent);
+      badgeSessions.className = "tab-badge amber";
+    } else if (sessWork > 0) {
+      badgeSessions.textContent = String(sessWork);
+      badgeSessions.className = "tab-badge blue";
+    } else if (sessUnread > 0) {
+      badgeSessions.textContent = String(sessUnread);
+      badgeSessions.className = "tab-badge green";
+    } else {
+      badgeSessions.className = "tab-badge hidden";
     }
 
-    const bots = data.bots || {};
-    document.getElementById("botsCount").textContent =
-      bots.error ? "!" : String(bots.count != null ? bots.count : 0);
-
-    const inbox = data.inbox || {};
-    const unread = inbox.unreadCount != null ? inbox.unreadCount : 0;
-    document.getElementById("inboxCount").textContent = inbox.error ? "!" : String(unread);
-    const topMsg = Array.isArray(inbox.items) && inbox.items.length > 0 ? inbox.items[0] : null;
-    document.getElementById("inboxPreview").textContent = topMsg
-      ? (topMsg.subject || "Message")
-      : (inbox.error ? "Unavailable" : "No unread messages");
-
-    const auto = data.automations || {};
-    document.getElementById("autoCount").textContent =
-      auto.error ? "!" : String(auto.enabled != null ? auto.enabled : 0);
-
-    const quota = data.quota || {};
-    const qEl = document.getElementById("quotaVal");
-    if (quota.codex5h != null) {
-      qEl.textContent = quota.codex5h + "%";
-      qEl.classList.toggle("low", quota.codex5h <= 30);
-      document.getElementById("quotaDetail").textContent =
-        "Codex 5h " + quota.codex5h + "% · wk " + (quota.codexWeekly != null ? quota.codexWeekly + "%" : "-");
+    if (botAtt > 0) {
+      badgeBots.textContent = String(botAtt);
+      badgeBots.className = "tab-badge green";
     } else {
-      qEl.textContent = "-";
-      qEl.classList.remove("low");
+      badgeBots.className = "tab-badge hidden";
     }
 
-    const muted = Boolean(data.voiceMuted);
-    const muteBtn = document.getElementById("btnMacMute");
-    muteBtn.textContent = muted ? "Muted" : "Sound on";
-    muteBtn.classList.toggle("active", muted);
-    muteBtn.classList.toggle("on", !muted);
-    document.getElementById("muteDesc").textContent = muted ? "Mac voice brief muted" : "Mac speaker active";
+    summaryPills.textContent = "";
+    const pills = [
+      { cls: "amber", count: sessUrgent, label: "대기" },
+      { cls: "blue", count: sessWork, label: "진행" },
+      { cls: "green", count: sessUnread, label: "미확인" }
+    ];
+    let added = 0;
+    pills.forEach(function(p) {
+      if (p.count <= 0) return;
+      const el = document.createElement("span");
+      el.className = "stat-chip " + p.cls;
+      const d = document.createElement("span");
+      d.className = "dot";
+      el.appendChild(d);
+      el.appendChild(document.createTextNode(p.label + " " + p.count));
+      summaryPills.appendChild(el);
+      added++;
+    });
+    if (added === 0) {
+      const idleEl = document.createElement("span");
+      idleEl.className = "stat-chip";
+      idleEl.textContent = activeTab === "sessions" ? "진행·대기 세션 없음" : "최근 봇 대화";
+      summaryPills.appendChild(idleEl);
+    }
 
-    const chatData = data.dgen1Chats || { items: [] };
-    const chats = Array.isArray(chatData.items) ? chatData.items : [];
-    const feed = document.getElementById("chatFeed");
-    if (chats.length === 0) {
-      feed.innerHTML = '<div class="wt-empty">No dGEN1 messages yet</div>';
+    const hw = data && data.hardware;
+    const hwActive = Boolean(hw && hw.ledMode && hw.ledMode !== "off");
+    const hwSuppressed = Boolean(hw && hw.suppressed);
+    if (hwActive) {
+      ackBtn.textContent = "LED 끄기";
+      ackBtn.className = "ack-btn";
+      ackBtn.dataset.mode = "off";
+    } else if (hwSuppressed) {
+      ackBtn.textContent = "LED 켜기";
+      ackBtn.className = "ack-btn resume";
+      ackBtn.dataset.mode = "on";
     } else {
-      const latest = chats[0];
-      const replyKey = String(latest.id || "") + "|" + String(latest.lastActivityAt || "") + "|" + String(latest.said || "");
-      if (lastSpokenReplyKey === null) {
-        lastSpokenReplyKey = replyKey;
-      } else if (replyKey !== lastSpokenReplyKey && latest.said) {
-        lastSpokenReplyKey = replyKey;
-        if (handsFreeMode && window.Dgen1Hardware && typeof window.Dgen1Hardware.speakText === "function") {
-          window.Dgen1Hardware.speakText(latest.said);
+      ackBtn.className = "ack-btn hidden";
+      ackBtn.dataset.mode = "";
+    }
+  }
+
+  function renderFeed() {
+    feed.textContent = "";
+    if (!overview) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Orca 상태를 불러오는 중…";
+      feed.appendChild(empty);
+      return;
+    }
+
+    const items = activeTab === "sessions" ? (overview.sessions || []) : (overview.bots || []);
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = activeTab === "sessions"
+        ? "표시할 활성 세션이 없습니다."
+        : "표시할 봇 대화가 없습니다.";
+      feed.appendChild(empty);
+      return;
+    }
+
+    items.forEach(function(item) {
+      const card = document.createElement("article");
+      card.className = "card state-" + item.state + (item.unread ? " unread" : "");
+      card.addEventListener("click", function() { openDetail(item.id, item); });
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const left = document.createElement("div");
+      left.className = "card-meta-left";
+      if (activeTab === "bots") {
+        const botPill = document.createElement("span");
+        botPill.className = "badge bot-pill";
+        botPill.textContent = item.source || "Bot";
+        left.appendChild(botPill);
+        if (item.state !== "done") {
+          left.appendChild(makeBadge(item.state));
+        }
+      } else {
+        left.appendChild(makeBadge(item.state));
+        const src = document.createElement("span");
+        src.className = "card-source";
+        src.textContent = item.source || "Session";
+        left.appendChild(src);
+        if (item.branch) {
+          const br = document.createElement("span");
+          br.className = "card-branch";
+          br.textContent = item.branch;
+          left.appendChild(br);
         }
       }
-      let chtml = "";
-      for (let i = 0; i < chats.length; i++) {
-        const c = chats[i];
-        const label = c.home ? "Home" : (c.title || "Chat");
-        chtml +=
-          '<article class="chat-entry">' +
-            '<div class="chat-meta">' +
-              '<span>' + esc(label) + '</span>' +
-              '<span>' + esc(formatRelTime(c.lastActivityAt)) + '</span>' +
-            '</div>' +
-            (c.asked ? '<div class="chat-asked">' + esc(c.asked) + '</div>' : '') +
-            '<div class="chat-said">' + esc(c.said || "Waiting for reply...") + '</div>' +
-          '</article>';
+      top.appendChild(left);
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "card-time";
+      timeEl.textContent = formatRelTime(item.updatedAt);
+      top.appendChild(timeEl);
+      card.appendChild(top);
+
+      if (item.title && item.title !== item.source) {
+        const titleEl = document.createElement("div");
+        titleEl.className = "card-title";
+        titleEl.textContent = item.title;
+        card.appendChild(titleEl);
       }
-      feed.innerHTML = chtml;
-    }
 
-    const net = data.network || {};
-    const port = net.port || 8765;
-    document.getElementById("netLan").textContent =
-      net.lanIp ? ("LAN " + net.lanIp + ":" + port) : "LAN unavailable";
-    document.getElementById("netTs").textContent =
-      net.tailscaleIp ? ("Tailscale " + net.tailscaleIp + ":" + port) : "Tailscale offline";
-  }
+      if (item.preview) {
+        const prev = document.createElement("div");
+        prev.className = "card-preview";
+        prev.textContent = item.preview;
+        card.appendChild(prev);
+      }
 
-  async function fetchState(force) {
-    try {
-      const url = force ? "/api/state?refresh=1" : "/api/state";
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      renderState(await res.json());
-    } catch (_err) {
-      const conn = document.getElementById("connState");
-      conn.textContent = "Disconnected";
-      conn.className = "conn-state offline";
-    }
-  }
-
-  async function postAction(payload) {
-    const headers = { "Content-Type": "application/json" };
-    if (urlToken) headers["X-HUD-Token"] = urlToken;
-    const res = await fetch("/api/action", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify(payload)
+      feed.appendChild(card);
     });
-    return await res.json();
   }
 
-  async function sendAction(action, btnEl, origLabel) {
-    btnEl.textContent = "Working...";
-    btnEl.disabled = true;
-    try {
-      const data = await postAction({ action: action });
-      btnEl.textContent = data.ok ? "Done" : "Failed";
-      if (action === "clear") await fetchState(true);
-    } catch (_err) {
-      btnEl.textContent = "Error";
-    } finally {
-      setTimeout(function() {
-        btnEl.textContent = origLabel;
-        btnEl.disabled = false;
-      }, 650);
-    }
-  }
-
-  document.getElementById("wtList").addEventListener("click", async function(ev) {
-    const row = ev.target.closest(".wt-row");
-    if (!row) return;
-    const stateEl = row.querySelector(".wt-state");
-    const orig = stateEl ? stateEl.textContent : "";
-    if (stateEl) stateEl.textContent = "Opening...";
-    try {
-      const data = await postAction({
-        action: "open_worktree",
-        id: row.getAttribute("data-wt-id") || "",
-        path: row.getAttribute("data-wt-path") || ""
-      });
-      if (stateEl) stateEl.textContent = data.ok ? "Opened" : "Failed";
-    } catch (_err) {
-      if (stateEl) stateEl.textContent = "Error";
-    } finally {
-      setTimeout(function() {
-        if (stateEl) stateEl.textContent = orig;
-      }, 900);
-    }
-  });
-
-  const tabHud = document.getElementById("tabHud");
-  const tabChat = document.getElementById("tabChat");
-  const tabTools = document.getElementById("tabTools");
-  const paneHud = document.getElementById("paneHud");
-  const paneChat = document.getElementById("paneChat");
-  const paneTools = document.getElementById("paneTools");
-
-  let handsFreeMode = false;
-  try { handsFreeMode = localStorage.getItem("dgen1_hands_free") === "1"; } catch (_e) {}
-  let lastSpokenReplyKey = null;
-
-  function renderHandsFreeBtn() {
-    const btn = document.getElementById("btnHandsFree");
-    btn.textContent = handsFreeMode ? "On" : "Off";
-    btn.classList.toggle("active", handsFreeMode);
-  }
-  renderHandsFreeBtn();
-
-  document.getElementById("btnHandsFree").addEventListener("click", function() {
-    handsFreeMode = !handsFreeMode;
-    try { localStorage.setItem("dgen1_hands_free", handsFreeMode ? "1" : "0"); } catch (_e) {}
-    renderHandsFreeBtn();
-  });
-
-  document.getElementById("btnMacMute").addEventListener("click", async function() {
-    try {
-      await postAction({ action: "toggle_mute" });
-      await fetchState(true);
-    } catch (_e) {}
-  });
-
-  document.getElementById("btnOpenOrcaApp").addEventListener("click", function() {
-    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.openOrcaApp === "function") {
-      window.Dgen1Hardware.openOrcaApp();
-    }
-  });
-
-  // Focus timer with 3x3 LED 9-dot progress gauge
-  let timerTotalSec = 0;
-  let timerEndMs = 0;
-  let timerInterval = null;
-  let lastLedDots = -1;
-
-  function stopFocusTimer(clearLed) {
-    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-    timerEndMs = 0;
-    timerTotalSec = 0;
-    lastLedDots = -1;
-    document.getElementById("timerDesc").textContent = "Idle · 9-dot gauge";
-    if (clearLed && window.Dgen1Hardware && typeof window.Dgen1Hardware.clearLed === "function") {
-      window.Dgen1Hardware.clearLed();
-    }
-  }
-
-  function tickFocusTimer() {
-    if (!timerEndMs) return;
-    const remSec = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
-    const mm = pad(Math.floor(remSec / 60));
-    const ss = pad(remSec % 60);
-    const dots = remSec === 0 ? 0 : Math.min(9, Math.max(1, Math.ceil((remSec / timerTotalSec) * 9)));
-    document.getElementById("timerDesc").textContent = mm + ":" + ss + " left · " + dots + "/9 LED";
-    if (dots !== lastLedDots && window.Dgen1Hardware && typeof window.Dgen1Hardware.setLedProgress === "function") {
-      lastLedDots = dots;
-      window.Dgen1Hardware.setLedProgress(dots, dots <= 2 ? "#FF4D1F" : "#2AB673");
-    }
-    if (remSec <= 0) {
-      stopFocusTimer(true);
-      if (window.Dgen1Hardware && typeof window.Dgen1Hardware.speakText === "function") {
-        window.Dgen1Hardware.speakText("집중 타이머가 완료되었습니다.");
-      }
-    }
-  }
-
-  document.querySelectorAll(".timer-set").forEach(function(btn) {
-    btn.addEventListener("click", function() {
-      const mins = parseInt(btn.getAttribute("data-min") || "25", 10);
-      stopFocusTimer(false);
-      timerTotalSec = mins * 60;
-      timerEndMs = Date.now() + timerTotalSec * 1000;
-      tickFocusTimer();
-      timerInterval = setInterval(tickFocusTimer, 1000);
-    });
-  });
-
-  document.getElementById("btnTimerStop").addEventListener("click", function() {
-    stopFocusTimer(true);
-  });
-
-  function switchView(viewName) {
-    tabHud.classList.toggle("active", viewName === "hud");
-    tabChat.classList.toggle("active", viewName === "chat");
-    tabTools.classList.toggle("active", viewName === "tools");
-    paneHud.classList.toggle("hidden", viewName !== "hud");
-    paneChat.classList.toggle("hidden", viewName !== "chat");
-    paneTools.classList.toggle("hidden", viewName !== "tools");
-  }
-
-  tabHud.addEventListener("click", function() { switchView("hud"); });
-  tabChat.addEventListener("click", function() { switchView("chat"); fetchState(true); });
-  tabTools.addEventListener("click", function() { switchView("tools"); fetchState(true); });
-
-  document.getElementById("clock").addEventListener("click", function() {
-    fetchState(true);
-  });
-
-  const TARGET_BOT = "dGEN1";
-  const noteModal = document.getElementById("noteModal");
-  const noteInput = document.getElementById("noteInput");
-
-  let isRecording = false;
-  const recBtn = document.getElementById("btnNoteRec");
-
-  function setRecUi(recording, label) {
-    isRecording = recording;
-    recBtn.classList.toggle("recording", recording);
-    recBtn.textContent = label || (recording ? "Stop" : "Rec");
-  }
-
-  function openVoiceNote() {
-    if (noteModal.classList.contains("open")) {
-      if (isRecording && window.Dgen1Hardware && typeof window.Dgen1Hardware.stopRecordingAndTranscribe === "function") {
-        window.Dgen1Hardware.stopRecordingAndTranscribe();
-      }
-      return;
-    }
-    noteModal.classList.add("open");
-    noteInput.blur();
-    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.startRecording === "function") {
-      noteInput.placeholder = "Listening... tap Stop or red key when done";
-      window.Dgen1Hardware.startRecording();
-    } else {
-      setTimeout(function() { noteInput.focus(); }, 60);
-    }
-  }
-  window.openVoiceNote = openVoiceNote;
-
-  window.onVoiceStatus = function(statusText) {
-    if (statusText === "recording") {
-      setRecUi(true, "Stop");
-      noteInput.placeholder = "Listening... tap Stop or red key when done";
-    } else if (statusText === "transcribing") {
-      setRecUi(false, "...");
-      recBtn.disabled = true;
-      noteInput.placeholder = "Transcribing...";
-    } else {
-      recBtn.disabled = false;
-      setRecUi(false, "Rec");
-    }
-  };
-
-  window.onVoiceTranscribed = function(text, errMsg) {
-    recBtn.disabled = false;
-    setRecUi(false, "Rec");
-    if (errMsg) {
-      noteInput.placeholder = errMsg;
-      return;
-    }
-    const clean = (text || "").trim();
-    if (clean) {
-      noteInput.value = noteInput.value ? (noteInput.value.trimEnd() + " " + clean) : clean;
-      noteInput.scrollTop = noteInput.scrollHeight;
-      if (handsFreeMode) {
-        submitVoiceNote();
-      } else {
-        noteInput.placeholder = "Tap Rec to add more, or Send";
-      }
-    } else {
-      noteInput.placeholder = "No speech detected. Tap Rec to retry.";
-    }
-  };
-
-  function closeVoiceNote() {
-    if (isRecording && window.Dgen1Hardware && typeof window.Dgen1Hardware.cancelRecording === "function") {
-      window.Dgen1Hardware.cancelRecording();
-    }
-    recBtn.disabled = false;
-    setRecUi(false, "Rec");
-    noteModal.classList.remove("open");
-    noteInput.blur();
-    if (window.Dgen1Hardware && typeof window.Dgen1Hardware.clearLed === "function") {
-      window.Dgen1Hardware.clearLed();
-    }
-  }
-
-  document.getElementById("btnNote").addEventListener("click", openVoiceNote);
-  document.getElementById("btnNoteCancel").addEventListener("click", closeVoiceNote);
-  recBtn.addEventListener("click", function() {
-    noteInput.blur();
-    if (!window.Dgen1Hardware || typeof window.Dgen1Hardware.startRecording !== "function") {
-      noteInput.placeholder = "Native mic requires dGEN1 Companion app";
-      return;
-    }
-    if (!isRecording) {
-      window.Dgen1Hardware.startRecording();
-    } else {
-      window.Dgen1Hardware.stopRecordingAndTranscribe();
-    }
-  });
-
-  async function submitVoiceNote() {
-    const text = (noteInput.value || "").trim();
+  function renderMarkdownSafe(container, rawText) {
+    container.textContent = "";
+    const text = String(rawText || "").trim();
     if (!text) {
-      noteInput.focus();
+      const p = document.createElement("div");
+      p.className = "msg-p";
+      p.style.color = "var(--muted)";
+      p.textContent = "아직 어시스턴트 응답이 없습니다.";
+      container.appendChild(p);
       return;
     }
-    const btn = document.getElementById("btnNoteSend");
-    btn.textContent = "Sending...";
-    btn.disabled = true;
-    try {
-      const data = await postAction({ action: "voice_note", bot: TARGET_BOT, text: text });
-      if (data.ok) {
-        noteInput.value = "";
-        closeVoiceNote();
-        switchView("chat");
-        await fetchState(true);
+
+    const lines = text.split(/\r?\n/);
+    lines.forEach(function(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      const clean = trimmed.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+      if (/^#{1,6}\s+/.test(clean)) {
+        const h = document.createElement("div");
+        h.className = "msg-h";
+        h.textContent = clean.replace(/^#{1,6}\s+/, "");
+        container.appendChild(h);
+      } else if (/^[-*•]\s+/.test(clean)) {
+        const li = document.createElement("div");
+        li.className = "msg-li";
+        li.textContent = clean.replace(/^[-*•]\s+/, "");
+        container.appendChild(li);
       } else {
-        btn.textContent = "Failed";
+        const p = document.createElement("div");
+        p.className = "msg-p";
+        p.textContent = clean;
+        container.appendChild(p);
       }
+    });
+  }
+
+  function renderSuggestions(list, status) {
+    chipsGrid.textContent = "";
+    suggestHint.textContent = status === "pending" ? "맥락 추천 생성 중…" : "";
+
+    const items = Array.isArray(list) ? list : [];
+    items.forEach(function(chip, idx) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn" + (idx === 0 ? " primary" : "");
+      btn.textContent = chip.label || chip.text;
+      btn.addEventListener("click", function() {
+        scheduleReplySend(chip.text || chip.label, btn);
+      });
+      chipsGrid.appendChild(btn);
+    });
+  }
+
+  function cancelPendingSend(silent) {
+    if (!pendingSend) return;
+    clearTimeout(pendingSend.timer);
+    pendingSend = null;
+    pendingBanner.classList.add("hidden");
+    pendingBar.classList.remove("running");
+    const activeChips = chipsGrid.querySelectorAll(".pending-choice");
+    activeChips.forEach(function(el) { el.classList.remove("pending-choice"); });
+    if (!silent) showToast("전송을 취소했습니다");
+  }
+
+  function scheduleReplySend(text, chipBtn) {
+    if (!openItem || !text) return;
+    cancelPendingSend(true);
+
+    if (chipBtn) chipBtn.classList.add("pending-choice");
+    pendingText.textContent = "전송 예약: " + text;
+    pendingBanner.classList.remove("hidden");
+    pendingBar.classList.remove("running");
+    void pendingBar.offsetWidth;
+    pendingBar.classList.add("running");
+
+    const sessionId = openItem.id;
+    const kind = openItem.kind || "chat";
+    const timer = setTimeout(function() {
+      pendingSend = null;
+      pendingBanner.classList.add("hidden");
+      pendingBar.classList.remove("running");
+      if (chipBtn) chipBtn.classList.remove("pending-choice");
+      sendReplyNow(sessionId, kind, text);
+    }, UNDO_DELAY_MS);
+
+    pendingSend = { timer: timer, text: text, sessionId: sessionId, kind: kind };
+  }
+
+  async function sendReplyNow(sessionId, kind, text) {
+    const reqId = "dgen1-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    try {
+      const res = await fetch("/api/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sessionId,
+          kind: kind,
+          text: text,
+          clientRequestId: reqId
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast("전송 실패: " + (data.error || res.status), true);
+        return;
+      }
+      showToast("전송했습니다");
+      customInput.value = "";
+      setCustomInputMode(false);
+      if (openItem && openItem.id === sessionId) {
+        openItem.state = "working";
+        sheetBadge.className = "badge working";
+        sheetBadge.textContent = "진행";
+      }
+      fetchOverview(true);
     } catch (_err) {
-      btn.textContent = "Error";
-    } finally {
-      setTimeout(function() {
-        btn.textContent = "Send";
-        btn.disabled = false;
-      }, 650);
+      showToast("네트워크 오류로 전송 실패", true);
     }
   }
 
-  document.getElementById("btnNoteSend").addEventListener("click", submitVoiceNote);
-  noteInput.addEventListener("keydown", function(ev) {
-    if (ev.key === "Enter" && !ev.shiftKey) {
-      ev.preventDefault();
-      submitVoiceNote();
+  function stopSuggestPolling() {
+    if (suggestPollTimer) {
+      clearTimeout(suggestPollTimer);
+      suggestPollTimer = null;
     }
+  }
+
+  function pollSuggestions(sessionId, msgHash, attemptsLeft) {
+    stopSuggestPolling();
+    if (!msgHash || attemptsLeft <= 0) {
+      suggestHint.textContent = "";
+      return;
+    }
+    suggestPollTimer = setTimeout(async function() {
+      if (!openItem || openItem.id !== sessionId) return;
+      try {
+        const res = await fetch(
+          "/api/item/" + encodeURIComponent(sessionId) + "/suggestions?hash=" + encodeURIComponent(msgHash),
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        if (!openItem || openItem.id !== sessionId) return;
+        if (data.status === "ready" && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+          if (!pendingSend) {
+            renderSuggestions(data.suggestions, "ready");
+          } else {
+            suggestHint.textContent = "";
+          }
+          return;
+        }
+        if (data.status === "pending") {
+          pollSuggestions(sessionId, msgHash, attemptsLeft - 1);
+          return;
+        }
+        suggestHint.textContent = "";
+      } catch (_err) {
+        suggestHint.textContent = "";
+      }
+    }, 1500);
+  }
+
+  async function openDetail(sessionId, previewItem) {
+    if (!sessionId) return;
+    cancelPendingSend(true);
+    stopSuggestPolling();
+    setCustomInputMode(false);
+
+    const meta = previewItem || findItemById(sessionId) || { id: sessionId, source: "세션", state: "done" };
+    openItem = {
+      id: sessionId,
+      kind: meta.kind || "chat",
+      category: meta.category || "session",
+      worktreeId: meta.worktreeId || "",
+      path: meta.path || "",
+      state: meta.state || "done"
+    };
+
+    sheetSource.textContent = meta.source || "세션";
+    sheetSub.textContent = meta.title || "";
+    sheetBadge.className = "badge " + (meta.state || "done");
+    sheetBadge.textContent = stateLabel(meta.state || "done");
+    openMacBtn.style.display = meta.category === "bot" ? "none" : "inline-flex";
+
+    promptBox.style.display = meta.prompt ? "block" : "none";
+    promptText.textContent = meta.prompt || "";
+    toolsRow.textContent = "";
+    renderMarkdownSafe(messageBody, meta.preview || "상세 내용을 불러오는 중…");
+    renderSuggestions([], "pending");
+
+    detailSheet.classList.add("open");
+
+    try {
+      const res = await fetch("/api/item/" + encodeURIComponent(sessionId), { cache: "no-store" });
+      const data = await res.json();
+      if (!openItem || openItem.id !== sessionId) return;
+      if (!res.ok || !data.ok) {
+        renderMarkdownSafe(messageBody, meta.preview || ("불러오기 실패: " + (data.error || res.status)));
+        suggestHint.textContent = "";
+        return;
+      }
+
+      openItem = data;
+      sheetSource.textContent = data.source || meta.source || "세션";
+      sheetSub.textContent = data.branch ? (data.branch + " · " + (data.title || "")) : (data.title || "");
+      sheetBadge.className = "badge " + (data.state || "done");
+      sheetBadge.textContent = stateLabel(data.state || "done");
+      openMacBtn.style.display = data.category === "bot" ? "none" : "inline-flex";
+
+      if (data.lastPrompt) {
+        promptBox.style.display = "block";
+        promptText.textContent = data.lastPrompt;
+      } else {
+        promptBox.style.display = "none";
+      }
+
+      toolsRow.textContent = "";
+      if (data.state === "working" && Array.isArray(data.recentTools) && data.recentTools.length) {
+        data.recentTools.forEach(function(tool) {
+          const pill = document.createElement("span");
+          const running = tool.state && tool.state !== "completed" && tool.state !== "done";
+          pill.className = "tool-pill" + (running ? " running" : "");
+          pill.textContent = tool.label || tool.name;
+          toolsRow.appendChild(pill);
+        });
+      }
+
+      renderMarkdownSafe(messageBody, data.lastAssistantBody || meta.preview || "");
+      renderSuggestions(data.suggestions || [], data.suggestionStatus || "ready");
+      if (data.suggestionStatus === "pending" && data.suggestionHash) {
+        pollSuggestions(sessionId, data.suggestionHash, 10);
+      }
+    } catch (_err) {
+      suggestHint.textContent = "";
+      showToast("상세 조회 중 오류", true);
+    }
+  }
+
+  function closeDetail() {
+    cancelPendingSend(true);
+    stopSuggestPolling();
+    setCustomInputMode(false);
+    openItem = null;
+    detailSheet.classList.remove("open");
+  }
+
+  function findItemById(sessionId) {
+    if (!overview) return null;
+    const all = (overview.sessions || []).concat(overview.bots || []);
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].id === sessionId) return all[i];
+    }
+    return null;
+  }
+
+  async function postAction(action, extra) {
+    const body = Object.assign({ action: action }, extra || {});
+    try {
+      const res = await fetch("/api/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    } catch (_err) {
+      return { ok: false, error: "network" };
+    }
+  }
+
+  async function fetchOverview(force) {
+    try {
+      const url = force ? "/api/overview?refresh=1" : "/api/overview";
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("http " + res.status);
+      overview = await res.json();
+      renderHeader(overview);
+      renderFeed();
+      syncHardware(overview.hardware);
+
+      // Keep open detail state badge synced
+      if (openItem) {
+        const latest = findItemById(openItem.id);
+        if (latest && latest.state !== openItem.state) {
+          openItem.state = latest.state;
+          sheetBadge.className = "badge " + latest.state;
+          sheetBadge.textContent = stateLabel(latest.state);
+          if (latest.state !== "working") {
+            openDetail(openItem.id, latest);
+          }
+        }
+      }
+    } catch (_err) {
+      connDot.className = "conn-dot offline";
+      connLabel.textContent = "연결 끊김";
+    }
+  }
+
+  function switchTab(name) {
+    activeTab = name;
+    tabSessions.classList.toggle("active", name === "sessions");
+    tabBots.classList.toggle("active", name === "bots");
+    tabSessions.setAttribute("aria-selected", String(name === "sessions"));
+    tabBots.setAttribute("aria-selected", String(name === "bots"));
+    renderHeader(overview);
+    renderFeed();
+  }
+
+  // Event bindings
+  tabSessions.addEventListener("click", function() { switchTab("sessions"); });
+  tabBots.addEventListener("click", function() { switchTab("bots"); });
+  refreshBtn.addEventListener("click", function() { fetchOverview(true); });
+  backBtn.addEventListener("click", closeDetail);
+  cancelSendBtn.addEventListener("click", function() { cancelPendingSend(false); });
+
+  ackBtn.addEventListener("click", async function() {
+    lastSyncedHwKey = "";
+    if (ackBtn.dataset.mode === "on") {
+      await postAction("resume_led");
+      showToast("LED 알림을 다시 켰습니다");
+    } else {
+      await postAction("ack_led");
+      if (window.Dgen1Hardware && typeof window.Dgen1Hardware.clearLed === "function") {
+        try { window.Dgen1Hardware.clearLed(); } catch (_e) {}
+      }
+      showToast("LED 알림을 껐습니다");
+    }
+    fetchOverview(true);
   });
 
-  document.getElementById("btnClear").addEventListener("click", function() {
-    sendAction("clear", this, "Clear LED");
+  openMacBtn.addEventListener("click", async function() {
+    if (!openItem) return;
+    const res = await postAction("open_worktree", { id: openItem.worktreeId, path: openItem.path });
+    showToast(res.ok ? "맥북에서 Orca를 열었습니다" : "열기 실패", !res.ok);
   });
 
-  document.getElementById("btnFocus").addEventListener("click", function() {
-    sendAction("focus_orca", this, "Focus Orca");
+  toggleCustomBtn.addEventListener("click", function() {
+    const isCurrentlyHidden = customForm.classList.contains("hidden");
+    setCustomInputMode(isCurrentlyHidden);
   });
 
-  updateClock();
-  setInterval(updateClock, 1000);
-  fetchState(false);
-  setInterval(function() { fetchState(false); }, 5000);
+  hideKbdBtn.addEventListener("click", function() {
+    dismissKeyboard();
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", function() {
+      if (!customForm.classList.contains("hidden")) {
+        customInput.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  customForm.addEventListener("submit", function(ev) {
+    ev.preventDefault();
+    if (!openItem) return;
+    const text = customInput.value.trim();
+    if (!text) return;
+    cancelPendingSend(true);
+    sendReplyNow(openItem.id, openItem.kind || "chat", text);
+  });
+
+  // Decision 3A: Red physical button single tap opens top-priority card (or closes open sheet)
+  window.onRedKeyPress = function() {
+    if (openItem) {
+      closeDetail();
+      return;
+    }
+    const targetId = overview && overview.topPriorityId;
+    if (targetId) {
+      openDetail(targetId, findItemById(targetId));
+    } else {
+      fetchOverview(true);
+    }
+  };
+
+  fetchOverview(true);
+  setInterval(function() { fetchOverview(false); }, POLL_MS);
 })();
 </script>
 </body>

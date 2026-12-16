@@ -1,17 +1,11 @@
 package dev.sunmoo.dgen1companion
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.os.Bundle
-import android.speech.tts.TextToSpeech
 import android.text.InputType
 import android.util.Log
 import android.view.Gravity
@@ -21,6 +15,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -41,13 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
     companion object {
@@ -61,8 +51,6 @@ class MainActivity : Activity() {
         private const val BG_COLOR = "#0C0C0B"
         private const val RETRY_INTERVAL_MS = 5_000L
         private const val PROBE_TIMEOUT_MS = 900
-        private const val SAMPLE_RATE = 16000
-        private const val MAX_RECORD_BYTES = SAMPLE_RATE * 2 * 30 // 30s 16-bit mono
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -75,15 +63,33 @@ class MainActivity : Activity() {
     private var activeUrl: String = DEFAULT_ENDPOINTS.first()
     @Volatile
     private var lastHardwareSyncKey: String = ""
-    private val isRecordingAudio = AtomicBoolean(false)
-    private var recordJob: Job? = null
-    private val pcmBufferLock = Any()
-    private var pcmStream: ByteArrayOutputStream? = null
-    private var tts: TextToSpeech? = null
-    @Volatile
-    private var ttsReady = false
 
     private inner class HardwareBridge {
+        @JavascriptInterface
+        fun syncV2(
+            state: String,
+            ledMode: String,
+            ledCount: Int,
+            colorHex: String,
+            title: String,
+            subtitle: String,
+            syncKey: String,
+        ) {
+            if (syncKey.isBlank() || syncKey == lastHardwareSyncKey) return
+            lastHardwareSyncKey = syncKey
+            scope.launch(Dispatchers.IO) {
+                StatusController.applyV2State(
+                    this@MainActivity,
+                    state,
+                    ledMode,
+                    ledCount,
+                    colorHex,
+                    title,
+                    subtitle,
+                )
+            }
+        }
+
         @JavascriptInterface
         fun syncState(state: String, title: String, subtitle: String, syncKey: String) {
             if (syncKey.isBlank() || syncKey == lastHardwareSyncKey) return
@@ -95,54 +101,21 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun clearLed() {
+            lastHardwareSyncKey = ""
             scope.launch(Dispatchers.IO) {
-                StatusController.getSdk(this@MainActivity).led?.clear()
+                StatusController.clearAll(this@MainActivity)
             }
         }
 
         @JavascriptInterface
-        fun setLedProgress(filled: Int, colorHex: String) {
-            scope.launch(Dispatchers.IO) {
-                StatusController.showLedProgress(
-                    this@MainActivity,
-                    filled,
-                    colorHex.ifBlank { "#FF4D1F" },
-                )
-            }
-        }
-
-        @JavascriptInterface
-        fun speakText(text: String) {
-            val clean = text.trim()
-            if (clean.isEmpty() || !ttsReady) return
+        fun hideKeyboard() {
             runOnUiThread {
-                tts?.speak(clean.take(240), TextToSpeech.QUEUE_FLUSH, null, "dgen1_reply")
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                val token = currentFocus?.windowToken ?: webView.windowToken
+                imm?.hideSoftInputFromWindow(token, 0)
+                window.insetsController?.hide(WindowInsets.Type.ime())
+                applyImmersiveMode()
             }
-        }
-
-        @JavascriptInterface
-        fun openOrcaApp() {
-            runOnUiThread {
-                val launch = packageManager.getLaunchIntentForPackage("dev.orca.app")
-                if (launch != null) {
-                    startActivity(launch)
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun startRecording() {
-            runOnUiThread { beginAudioRecording() }
-        }
-
-        @JavascriptInterface
-        fun stopRecordingAndTranscribe() {
-            runOnUiThread { finishRecordingAndTranscribe() }
-        }
-
-        @JavascriptInterface
-        fun cancelRecording() {
-            runOnUiThread { abortAudioRecording() }
         }
     }
 
@@ -158,15 +131,14 @@ class MainActivity : Activity() {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.KOREAN
-                ttsReady = true
-            }
-        }
         StatusController.onBackscreenFocusOrca = {
             scope.launch(Dispatchers.IO) {
                 postSimpleAction("focus_orca")
+            }
+        }
+        StatusController.onBackscreenAckLed = {
+            scope.launch(Dispatchers.IO) {
+                postSimpleAction("ack_led")
             }
         }
 
@@ -226,6 +198,11 @@ class MainActivity : Activity() {
         root.addView(offlineOverlay)
 
         setContentView(root)
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom
+            view.setPadding(0, 0, 0, imeBottom)
+            insets
+        }
         applyImmersiveMode()
         probeAndLoadDashboard()
     }
@@ -359,53 +336,6 @@ class MainActivity : Activity() {
         inputRow.addView(connectBtn)
         overlay.addView(inputRow)
 
-        val testButtons = listOf(
-            "Working" to Triple("working", "Antigravity", "Running task"),
-            "Blocked" to Triple("blocked", "Needs Approval", "Check Orca"),
-            "Done" to Triple("done", "Task Complete", "Ready"),
-            "Clear" to Triple("clear", "", ""),
-        )
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-        }
-
-        for ((label, payload) in testButtons) {
-            val btn = Button(this).apply {
-                text = label
-                textSize = 12f
-                isAllCaps = false
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f,
-                ).apply {
-                    marginStart = 4
-                    marginEnd = 4
-                }
-                setOnClickListener {
-                    scope.launch {
-                        val res = withContext(Dispatchers.IO) {
-                            StatusController.applyState(
-                                this@MainActivity,
-                                payload.first,
-                                payload.second,
-                                payload.third,
-                            )
-                        }
-                        statusView.text = res
-                    }
-                }
-            }
-            row.addView(btn)
-        }
-        overlay.addView(row)
-
         return overlay
     }
 
@@ -482,7 +412,7 @@ class MainActivity : Activity() {
                     redKeySingleTapJob = scope.launch {
                         delay(420L)
                         if (!isOffline) {
-                            webView.evaluateJavascript("window.openVoiceNote && window.openVoiceNote()", null)
+                            webView.evaluateJavascript("window.onRedKeyPress && window.onRedKeyPress()", null)
                         }
                     }
                 }
@@ -512,170 +442,6 @@ class MainActivity : Activity() {
         retryJob = null
     }
 
-    private fun notifyVoiceStatus(status: String) {
-        webView.evaluateJavascript("window.onVoiceStatus && window.onVoiceStatus(${JSONObject.quote(status)})", null)
-    }
-
-    private fun notifyVoiceTranscribed(text: String, error: String = "") {
-        webView.evaluateJavascript(
-            "window.onVoiceTranscribed && window.onVoiceTranscribed(${JSONObject.quote(text)}, ${JSONObject.quote(error)})",
-            null,
-        )
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun beginAudioRecording() {
-        if (isRecordingAudio.get()) return
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            notifyVoiceTranscribed("", "Mic permission required")
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 101)
-            return
-        }
-        val minBuf = AudioRecord.getMinBufferSize(
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        if (minBuf <= 0) {
-            notifyVoiceTranscribed("", "Mic init failed")
-            return
-        }
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            minBuf * 2,
-        )
-        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
-            notifyVoiceTranscribed("", "Mic unavailable")
-            return
-        }
-
-        val out = ByteArrayOutputStream()
-        synchronized(pcmBufferLock) { pcmStream = out }
-        isRecordingAudio.set(true)
-        notifyVoiceStatus("recording")
-
-        recordJob = scope.launch(Dispatchers.IO) {
-            try {
-                StatusController.getSdk(this@MainActivity).led?.setAllColor("#FF4D1F")
-                recorder.startRecording()
-                val buf = ByteArray(minBuf)
-                while (isRecordingAudio.get()) {
-                    val read = recorder.read(buf, 0, buf.size)
-                    if (read > 0) {
-                        synchronized(pcmBufferLock) {
-                            if (out.size() + read <= MAX_RECORD_BYTES) {
-                                out.write(buf, 0, read)
-                            } else {
-                                isRecordingAudio.set(false)
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("Dgen1Companion", "AudioRecord error", e)
-            } finally {
-                try {
-                    if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                        recorder.stop()
-                    }
-                } catch (_: Exception) {
-                }
-                recorder.release()
-                StatusController.getSdk(this@MainActivity).led?.clear()
-            }
-        }
-    }
-
-    private fun abortAudioRecording() {
-        isRecordingAudio.set(false)
-        recordJob?.cancel()
-        recordJob = null
-        synchronized(pcmBufferLock) { pcmStream = null }
-        notifyVoiceStatus("idle")
-    }
-
-    private fun finishRecordingAndTranscribe() {
-        if (!isRecordingAudio.getAndSet(false)) return
-        notifyVoiceStatus("transcribing")
-        val jobToJoin = recordJob
-        recordJob = null
-
-        scope.launch {
-            jobToJoin?.join()
-            val pcmBytes = synchronized(pcmBufferLock) {
-                val data = pcmStream?.toByteArray() ?: ByteArray(0)
-                pcmStream = null
-                data
-            }
-            if (pcmBytes.size < 1600) {
-                notifyVoiceTranscribed("", "Recording too short")
-                return@launch
-            }
-            val wavBytes = wrapPcmAsWav(pcmBytes, SAMPLE_RATE, 1, 16)
-            val (text, err) = withContext(Dispatchers.IO) {
-                uploadWavForTranscription(wavBytes)
-            }
-            notifyVoiceTranscribed(text, err)
-        }
-    }
-
-    private fun wrapPcmAsWav(pcm: ByteArray, sampleRate: Int, channels: Int, bitsPerSample: Int): ByteArray {
-        val byteRate = sampleRate * channels * bitsPerSample / 8
-        val blockAlign = (channels * bitsPerSample / 8).toShort()
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray())
-            putInt(36 + pcm.size)
-            put("WAVE".toByteArray())
-            put("fmt ".toByteArray())
-            putInt(16)
-            putShort(1) // PCM
-            putShort(channels.toShort())
-            putInt(sampleRate)
-            putInt(byteRate)
-            putShort(blockAlign)
-            putShort(bitsPerSample.toShort())
-            put("data".toByteArray())
-            putInt(pcm.size)
-        }.array()
-        return ByteArray(44 + pcm.size).also {
-            System.arraycopy(header, 0, it, 0, 44)
-            System.arraycopy(pcm, 0, it, 44, pcm.size)
-        }
-    }
-
-    private fun uploadWavForTranscription(wav: ByteArray): Pair<String, String> {
-        return try {
-            val url = URL("${activeUrl.trimEnd('/')}/api/transcribe?lang=ko")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 5000
-                readTimeout = 25000
-                setRequestProperty("Content-Type", "audio/wav")
-                setFixedLengthStreamingMode(wav.size)
-            }
-            try {
-                conn.outputStream.use { it.write(wav) }
-                val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-                val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                val json = JSONObject(body)
-                if (json.optBoolean("ok", false)) {
-                    json.optString("text", "") to ""
-                } else {
-                    "" to json.optString("error", "Transcribe failed (${conn.responseCode})")
-                }
-            } finally {
-                conn.disconnect()
-            }
-        } catch (e: Exception) {
-            "" to "STT error: ${e.message ?: "network"}"
-        }
-    }
-
     private fun postSimpleAction(action: String) {
         try {
             val url = URL("${activeUrl.trimEnd('/')}/api/action")
@@ -700,12 +466,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         StatusController.onBackscreenFocusOrca = null
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
-        isRecordingAudio.set(false)
+        StatusController.onBackscreenAckLed = null
         redKeySingleTapJob?.cancel()
-        recordJob?.cancel()
         loadJob?.cancel()
         retryJob?.cancel()
         scope.cancel()
