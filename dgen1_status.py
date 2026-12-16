@@ -15,11 +15,18 @@ USB_SERIAL = os.environ.get("DGEN1_SERIAL", "dG1408294YZL")
 WIFI_ADDR = os.environ.get("DGEN1_WIFI", "192.168.0.228:5555")
 COMPONENT = "dev.sunmoo.dgen1companion/.StatusReceiver"
 ACTION = "dev.sunmoo.dgen1companion.ACTION_STATUS"
-LAST_STATUS_PATH = Path(__file__).resolve().parent / ".last_status.json"
+def default_last_status_path():
+    override = os.environ.get("DGEN1_LAST_STATUS_PATH", "").strip()
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parent / ".last_status.json"
+
+
+LAST_STATUS_PATH = default_last_status_path()
 
 
 def write_last_status(state, title="", subtitle="", path=None):
-    target = Path(path) if path is not None else LAST_STATUS_PATH
+    target = Path(path) if path is not None else default_last_status_path()
     payload = {
         "state": state,
         "title": title,

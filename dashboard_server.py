@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import dgen1_status
 
 BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_LAST_STATUS_PATH = BASE_DIR / ".last_status.json"
+DEFAULT_LAST_STATUS_PATH = dgen1_status.LAST_STATUS_PATH
 DEFAULT_HOST = os.environ.get("DGEN1_DASH_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("DGEN1_DASH_PORT", "8765"))
 DEFAULT_CMD_TIMEOUT = 5.0

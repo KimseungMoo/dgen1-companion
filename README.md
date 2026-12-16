@@ -27,7 +27,24 @@ Companion Android app and local Mac server for using [dGEN1](https://ethos.xyz) 
   - [Tailscale](https://tailscale.com) for remote access outside your local Wi-Fi
   - `agy` CLI for Stage 2 AI-assisted quick reply suggestions
 
-### 1. Clone and Start the Mac Server
+### 1. Install and Start the Mac Server
+
+#### Option A: Homebrew (Recommended)
+
+```bash
+brew install KimseungMoo/tap/dgen1-companion
+
+# Start in the background as a macOS LaunchAgent
+brew services start dgen1-companion
+```
+
+Or run in the foreground:
+
+```bash
+dgen1-companion --host 0.0.0.0 --port 8765
+```
+
+#### Option B: Clone and Run Manually
 
 ```bash
 git clone https://github.com/KimseungMoo/dgen1-companion.git
@@ -42,10 +59,17 @@ python3 dashboard_server.py --host 0.0.0.0 --port 8765
 
 Open `http://127.0.0.1:8765` in a browser (or check `http://127.0.0.1:8765/health`) to verify the HUD is serving live Orca state.
 
-### 2. Build and Install the Android App (dGEN1)
+### 2. Install the Android App on dGEN1
 
-- **Using Android Studio**: Open this repository, let Gradle sync, and run the `:app` configuration on your dGEN1 device.
-- **Using CLI**:
+- **Option A: Prebuilt APK (Fastest)**: Download the latest APK from [GitHub Releases](https://github.com/KimseungMoo/dgen1-companion/releases/latest) and install over ADB:
+
+```bash
+gh release download -R KimseungMoo/dgen1-companion -p "*.apk"
+adb install -r dgen1-companion-*.apk
+```
+
+- **Option B: Build from Source (Android Studio or CLI)**:
+  - Open this repository in Android Studio, sync Gradle, and run `:app` on your dGEN1, or build via CLI:
 
 ```bash
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
@@ -135,6 +159,7 @@ Check logs at `/tmp/dgen1-dashboard.log` if needed.
 | `DGEN1_DASH_HOST` | `0.0.0.0` | Server bind address |
 | `DGEN1_DASH_PORT` | `8765` | Server bind port |
 | `DGEN1_HUD_TOKEN` | _(empty)_ | Optional auth token checked via `X-HUD-Token` or `?token=` |
+| `DGEN1_LAST_STATUS_PATH` | `.last_status.json` next to script | Override path for persisted LED/backscreen state JSON |
 | `ORCA_CLI_COMMAND` | auto-detected | Path to `orca` CLI binary |
 | `DGEN1_AGY_BIN` | auto-detected | Path to `agy` CLI for Stage 2 quick replies |
 | `DGEN1_SUGGEST_MODEL` | configured default | Lightweight model override for Stage 2 quick replies |

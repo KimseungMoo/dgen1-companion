@@ -27,7 +27,24 @@ dGEN1(ethOS, Android 15) 실기기를 맥북 옆에서는 **Orca 세션 진행�
   - [Tailscale](https://tailscale.com): 외부 네트워크 원격 접속용
   - `agy` CLI: 2단계 AI 추천 답변 생성용
 
-### 1. 저장소 클론 및 Mac 서버 실행
+### 1. Mac 서버 설치 및 실행
+
+#### 방법 A: Homebrew 설치 (권장)
+
+```bash
+brew install KimseungMoo/tap/dgen1-companion
+
+# 백그라운드 상시 실행 (macOS LaunchAgent 자동 등록)
+brew services start dgen1-companion
+```
+
+포그라운드로 직접 실행하려면 아래 명령을 사용합니다.
+
+```bash
+dgen1-companion --host 0.0.0.0 --port 8765
+```
+
+#### 방법 B: 저장소 클론 후 직접 실행
 
 ```bash
 git clone https://github.com/KimseungMoo/dgen1-companion.git
@@ -42,10 +59,17 @@ python3 dashboard_server.py --host 0.0.0.0 --port 8765
 
 브라우저에서 `http://127.0.0.1:8765` (또는 `http://127.0.0.1:8765/health`)를 열어 Orca 상태가 정상 조회되는지 확인합니다.
 
-### 2. Android 앱 빌드 및 dGEN1 설치
+### 2. dGEN1에 Android 앱 설치
 
-- **Android Studio 사용**: 저장소 폴더를 열고 Gradle 동기화 후 dGEN1 기기에서 `:app`을 실행합니다.
-- **CLI 사용**:
+- **방법 A: 사전 빌드된 APK 설치 (가장 빠름)**: [GitHub Releases](https://github.com/KimseungMoo/dgen1-companion/releases/latest)에서 최신 APK를 내려받아 ADB로 설치합니다.
+
+```bash
+gh release download -R KimseungMoo/dgen1-companion -p "*.apk"
+adb install -r dgen1-companion-*.apk
+```
+
+- **방법 B: 소스에서 직접 빌드 (Android Studio 또는 CLI)**:
+  - Android Studio에서 저장소 폴더를 열어 Gradle 동기화 후 `:app`을 실행하거나, CLI로 빌드합니다.
 
 ```bash
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
@@ -135,6 +159,7 @@ bash deploy_local.sh
 | `DGEN1_DASH_HOST` | `0.0.0.0` | 서버 바인딩 호스트 |
 | `DGEN1_DASH_PORT` | `8765` | 서버 바인딩 포트 |
 | `DGEN1_HUD_TOKEN` | _(비어 있음)_ | 설정 시 `X-HUD-Token` 또는 `?token=` 인증 활성화 |
+| `DGEN1_LAST_STATUS_PATH` | 스크립트 옆 `.last_status.json` | LED·보조화면 상태 JSON 저장 경로 오버라이드 |
 | `ORCA_CLI_COMMAND` | 자동 탐색 | `orca` CLI 실행 파일 경로 |
 | `DGEN1_AGY_BIN` | 자동 탐색 | 2단계 추천 답변용 `agy` CLI 경로 |
 | `DGEN1_SUGGEST_MODEL` | 기본 경량 모델 | 2단계 추천 답변 생성에 사용할 모델 오버라이드 |
