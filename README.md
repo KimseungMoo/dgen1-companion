@@ -1,48 +1,154 @@
 # dgen1-companion
 
-dGEN1(ethOS, Android 15) 실기기를 맥북 옆에서는 **Orca 세션 진행상황·결과 모니터**로, 외부에서는 **봇·세션 최신 메시지에 추천 답변을 원탭으로 골라 답장하는 컨트롤러**로 쓰기 위한 컴패니언 앱과 Mac 로컬 서버입니다.
+English | [한국어](README.ko.md)
 
-## 주요 기능 (v2)
+Companion Android app and local Mac server for using [dGEN1](https://ethos.xyz) (ethOS, Android 15) as a dedicated **Orca session monitor** at your desk and a **one-tap quick-reply controller** on the go.
 
-- **2탭 720x720 풀스크린 UI (`hud.html`, `MainActivity.kt`)**: `세션`(대기 -> 진행 -> 미확인 완료 순 정렬)과 `봇`(로컬 Orca 봇 최신 대화) 두 화면에 집중합니다.
-- **상세 확인 + 2단계 하이브리드 추천 답변 (`dashboard_server.py`)**: 카드를 열면 `orca agent read`로 최신 응답과 진행 중인 도구 단계를 보여주고, 1단계 즉시 규칙 파서 + 2단계 온디맨드 경량 추론 캐시로 맥락에 맞는 추천 답변을 제공합니다.
-- **오터치 방지 원탭 전송 + 예외 직접 입력**: 추천 답변 탭 시 1.5초 취소 가능 전송 배너 후 `orca agent send`(터미널 세션은 `orchestration send`)로 전달하며, 필요할 때만 `직접 입력` 창을 펼쳐 짧게 답장할 수 있습니다.
-- **3x3 RGB LED · 428x142 보조화면 · 빨간 버튼 연동 (`StatusController.kt`)**:
-  - LED: 응답 대기(전체 주황) > 진행 중(진행 세션 수만큼 파랑 점등) > 방금 완료(초록 점멸 후 중앙 1칸 유지)
-  - 보조화면: 최우선 1건 상태 요약, 좌측 터치 알림 소등, 우측 터치 Mac Orca 포커스
-  - 빨간 버튼: 1회 입력 시 최우선 대기/새 결과 카드 바로 열기·닫기 (빠른 2회 입력은 기본 레이저 유지)
-- **멀티 네트워크 자동 연결**: `Tailscale` -> `LAN` -> `ADB reverse` 순으로 `/health`를 탐색해 집 Wi-Fi와 외부 네트워크에서 모두 자동 연결됩니다.
+## Key Features (v2)
 
-## 구성 파일
+- **2-Tab 720x720 Full-Screen HUD (`hud.html`, `MainActivity.kt`)**: Focused on two screens: **Sessions** (`세션`: ordered by waiting -> working -> unread done -> recent done) and **Bots** (`봇`: latest local Orca bot conversations).
+- **Detail View + 2-Stage Quick Replies (`dashboard_server.py`)**: Opening a card fetches full context and running tool steps via `orca agent read`, then provides quick replies using a Stage 1 instant rule parser plus a Stage 2 on-demand lightweight CLI cache.
+- **Accidental-Tap Protection + Optional Typing**: Tapping a quick reply starts a 1.5-second cancellable send banner before sending via `orca agent send` (or `orca orchestration send` for terminal sessions). Expand the inline text box only when freeform typing is needed.
+- **3x3 RGB LED, 428x142 Backscreen, and Red Button (`StatusController.kt`)**:
+  - **LED**: Waiting for input (all orange) > Working (blue LEDs matching active session count, up to 9) > Just finished (green flash, then center LED held)
+  - **Backscreen**: Displays the top-priority item; tap left side to clear the LED/card, tap right side to focus Orca on your Mac
+  - **Red physical button**: Single press opens or closes the top-priority waiting/unread card (double press remains reserved for dGEN1 native laser)
+- **Multi-Network Auto-Connect**: Automatically probes your saved custom endpoint, Tailscale, LAN, and `127.0.0.1:8765` (`adb reverse`) via `/health`.
 
-- `dashboard_server.py`: Mac 로컬 HTTP 서버(`0.0.0.0:8765`, 표준 라이브러리 전용)
-- `hud.html`: 720x720 정사각형 · 모바일 반응형 2탭 UI 및 상세/추천 답변 시트
-- `dgen1_status.py`: ADB 상태 브로드캐스트 및 `.last_status.json` 기록 스크립트
-- `deploy_local.sh`: `~/.local/share/dgen1-companion` 런타임 동기화 및 LaunchAgent 재로드 스크립트
-- `test_dashboard_server.py`: 서버 파서, 추천 답변 엔진, HTTP API 단위 테스트
-- `app/`: Kotlin Android 컴패니언 앱 (`TerminalSDK` 연동)
-- `docs/intent/companion-purpose.md`: 확정된 제품 의도 문서
-- `docs/spec/companion-v2-spec.md`: v2 상세 설계 스펙
+## Quick Start (Install & Run)
 
-## 실행 및 빌드
+### Prerequisites
 
-### Mac 서버 실행 및 테스트
+- **macOS** with [Orca](https://dev.orca.app) installed (`orca` CLI in `PATH` or `/Applications/Orca.app/Contents/Resources/bin/orca`)
+- **Python 3** (standard library only, no `pip install` required)
+- **Optional**:
+  - `adb` (Android Platform Tools) for USB debugging and APK installation
+  - Android SDK + Gradle 8.11.1 (or Android Studio) to build the Android app
+  - [Tailscale](https://tailscale.com) for remote access outside your local Wi-Fi
+  - `agy` CLI for Stage 2 AI-assisted quick reply suggestions
+
+### 1. Clone and Start the Mac Server
 
 ```bash
+git clone https://github.com/KimseungMoo/dgen1-companion.git
+cd dgen1-companion
+
+# Run unit tests
 python3 -m unittest test_dashboard_server.py
+
+# Start the server on 0.0.0.0:8765
 python3 dashboard_server.py --host 0.0.0.0 --port 8765
 ```
 
-상시 실행은 `~/Library/LaunchAgents/dev.sunmoo.dgen1-hud.plist`로 관리합니다. 서버 코드나 `hud.html`을 수정한 뒤에는 아래 스크립트로 반영하고 서비스를 재로드합니다.
+Open `http://127.0.0.1:8765` in a browser (or check `http://127.0.0.1:8765/health`) to verify the HUD is serving live Orca state.
 
-```bash
-bash deploy_local.sh
-```
+### 2. Build and Install the Android App (dGEN1)
 
-### Android APK 빌드 및 설치
+- **Using Android Studio**: Open this repository, let Gradle sync, and run the `:app` configuration on your dGEN1 device.
+- **Using CLI**:
 
 ```bash
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
-~/.cache/gradle-dist/gradle-8.11.1/bin/gradle :app:assembleDebug
+gradle :app:assembleDebug
+# Or use a local Gradle distribution:
+# ~/.cache/gradle-dist/gradle-8.11.1/bin/gradle :app:assembleDebug
+
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+> **Tip**: You do not need to edit code to set your Mac IP. When the app shows the **Orca Offline** screen, type your Mac's `<IP>:8765` and tap **Connect** to save it. (If you prefer baking your own defaults in before building, edit `DEFAULT_ENDPOINTS` in [`MainActivity.kt`](app/src/main/java/dev/sunmoo/dgen1companion/MainActivity.kt).)
+
+### 3. Connect dGEN1 to Your Mac
+
+- **USB (`adb reverse`, fastest local setup)**:
+
+```bash
+adb reverse tcp:8765 tcp:8765
+adb shell am start -n dev.sunmoo.dgen1companion/.MainActivity
+```
+
+You can also use [`start_dashboard.sh`](start_dashboard.sh) to start the server, bind `adb reverse`, and launch the app in one command (override `DGEN1_SERIAL` or `DGEN1_WIFI` for your device).
+
+- **Wi-Fi (LAN) or Tailscale (wireless / remote)**:
+  1. Ensure your Mac server is running with `--host 0.0.0.0`.
+  2. Connect both Mac and dGEN1 to the same Wi-Fi or Tailscale network.
+  3. On dGEN1, enter `<YOUR_MAC_IP>:8765` in the **Orca Offline** input and tap **Connect**.
+
+> **Security**: All `/api/*` routes only accept loopback, private RFC1918 LAN, and Tailscale CGNAT (`100.64.0.0/10`) client IPs. Set `DGEN1_HUD_TOKEN` to also require token authentication (`X-HUD-Token` header or `?token=` query parameter).
+
+### 4. Always-On Background Service on macOS (Optional)
+
+macOS TCC blocks background `LaunchAgent` processes from accessing `~/Documents`. Use [`deploy_local.sh`](deploy_local.sh) to sync runtime files to `~/.local/share/dgen1-companion` and reload the LaunchAgent.
+
+Create `~/Library/LaunchAgents/dev.sunmoo.dgen1-hud.plist`:
+
+```bash
+mkdir -p ~/Library/LaunchAgents
+cat <<EOF > ~/Library/LaunchAgents/dev.sunmoo.dgen1-hud.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.sunmoo.dgen1-hud</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>${HOME}/.local/share/dgen1-companion/dashboard_server.py</string>
+    <string>--host</string>
+    <string>0.0.0.0</string>
+    <string>--port</string>
+    <string>8765</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>${HOME}/.local/share/dgen1-companion</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>${HOME}</string>
+    <key>PATH</key>
+    <string>${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Applications/Orca.app/Contents/Resources/bin</string>
+    <key>PYTHONUNBUFFERED</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/dgen1-dashboard.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/dgen1-dashboard.log</string>
+</dict>
+</plist>
+EOF
+
+bash deploy_local.sh
+```
+
+Check logs at `/tmp/dgen1-dashboard.log` if needed.
+
+## Environment Variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DGEN1_DASH_HOST` | `0.0.0.0` | Server bind address |
+| `DGEN1_DASH_PORT` | `8765` | Server bind port |
+| `DGEN1_HUD_TOKEN` | _(empty)_ | Optional auth token checked via `X-HUD-Token` or `?token=` |
+| `ORCA_CLI_COMMAND` | auto-detected | Path to `orca` CLI binary |
+| `DGEN1_AGY_BIN` | auto-detected | Path to `agy` CLI for Stage 2 quick replies |
+| `DGEN1_SUGGEST_MODEL` | configured default | Lightweight model override for Stage 2 quick replies |
+| `DGEN1_SERIAL` | `dG1408294YZL` | USB ADB device serial used by helper scripts |
+| `DGEN1_WIFI` | `192.168.0.228:5555` | Wireless ADB address used by helper scripts |
+
+## Project Files
+
+- `dashboard_server.py`: Mac HTTP server (`0.0.0.0:8765`, Python standard library only)
+- `hud.html`: 720x720 square and mobile-responsive 2-tab web UI
+- `dgen1_status.py`: ADB status broadcast helper and `.last_status.json` writer
+- `deploy_local.sh`: Runtime sync to `~/.local/share/dgen1-companion` and LaunchAgent reloader
+- `start_dashboard.sh`: One-shot script for local server + `adb reverse` + app launch
+- `test_dashboard_server.py`: Unit tests for parsers, quick-reply engine, and HTTP API
+- `app/`: Kotlin Android companion app (`TerminalSDK` integration)
+- `docs/intent/companion-purpose.md`: Product intent document (Korean)
+- `docs/spec/companion-v2-spec.md`: v2 detailed design specification (Korean)
